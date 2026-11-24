@@ -102,8 +102,17 @@
             <input id="eAmount" type="number" step="0.01" min="0.01" max="1000000" placeholder="Amount (max 10,00,000)" required>
           </div>
           <div>
+            <label class="lbl" for="ePayment">Payment method</label>
+            <select id="ePayment" required>
+              <option value="upi">UPI</option>
+              <option value="cash">Cash</option>
+              <option value="card">Credit Card</option>
+              <option value="net_banking">Net Banking</option>
+            </select>
+          </div>
+          <div>
             <label class="lbl" for="eCategory">Category</label>
-            <input id="eCategory" placeholder="Category (e.g. Food)" pattern="[A-Za-z ]+" title="Letters only, no numbers" maxlength="50">
+            <input id="eCategory" placeholder="Category (e.g. Food)" pattern="[A-Za-z ]+" title="Letters only, no numbers" maxlength="50" required>
           </div>
           <div>
             <label class="lbl" for="eDate">Date</label>
@@ -124,10 +133,10 @@
     <section class="card">
       <h2>Expenses</h2>
       <table>
-        <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Note</th><th>Amount</th><th></th></tr></thead>
+        <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Payment</th><th>Note</th><th>Amount</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
-      <p id="empty" class="muted hidden">No expenses yet. Add your first one above.</p>
+      <p id="empty" class="muted hidden">No expenses for this month. Pick another month or add one above.</p>
     </section>
   </div>
 </main>
@@ -161,6 +170,7 @@ const F = {
   id: "id",
   title: "title",
   amount: "amount",
+  payment: "payment_method",
   category: "category",
   date: "expense_date",
   note: "note"
@@ -168,6 +178,10 @@ const F = {
 
 // Input limits (keep these the same as your backend schema)
 const MAX_AMOUNT = 1000000;
+
+// Values must match the PaymentMethod enum in schemas.py
+const PAY_LABELS = { cash: "Cash", upi: "UPI", card: "Credit Card", net_banking: "Net Banking" };
+const payKey = (x) => String(x[F.payment] || "").toLowerCase();   // old rows may hold "Cash"
 /* ============================================================ */
 
 const $ = (id) => document.getElementById(id);
@@ -187,7 +201,7 @@ function clearMsg() { $("msg").className = "msg"; }
 const FIELD_LABELS = {
   email: "Email", password: "Password", username: "Username", name: "Name",
   title: "Title", amount: "Amount", category: "Category",
-  expense_date: "Date", note: "Note"
+  expense_date: "Date", note: "Note", payment_method: "Payment method"
 };
 
 function cleanMsg(m) {
@@ -358,12 +372,18 @@ function getDate(x) {
   return (v || "").toString().slice(0, 10);
 }
 
+function selectedMonthExpenses() {
+  const m = $("monthPicker").value;                 // e.g. "2026-11", or "" if cleared
+  return m ? expenses.filter((x) => getDate(x).startsWith(m)) : expenses;
+}
+
 function renderTable() {
+  const list = selectedMonthExpenses();
   const tbody = $("rows"); tbody.innerHTML = "";
-  $("empty").classList.toggle("hidden", expenses.length > 0);
-  for (const x of expenses) {
+  $("empty").classList.toggle("hidden", list.length > 0);
+  for (const x of list) {
     const tr = document.createElement("tr");
-    const cells = [getDate(x), x[F.title], x[F.category] || "—", x[F.note] || "—"];
+    const cells = [getDate(x), x[F.title], x[F.category] || "—", PAY_LABELS[payKey(x)] || "—", x[F.note] || "—"];
     cells.forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
 
     const amt = document.createElement("td"); amt.className = "amount"; amt.textContent = fmt(x[F.amount]); tr.appendChild(amt);
@@ -379,16 +399,19 @@ function renderTable() {
 }
 
 function loadSummary() {
-  const [y, m] = ($("monthPicker").value || "").split("-");
-  const inMonth = expenses.filter((x) => getDate(x).startsWith(`${y}-${m}`));
+  const inMonth = selectedMonthExpenses();
   const total = inMonth.reduce((s, x) => s + Number(x[F.amount]), 0);
 
   const byCat = {};
   inMonth.forEach((x) => { const c = x[F.category] || "Uncategorised"; byCat[c] = (byCat[c] || 0) + Number(x[F.amount]); });
 
+  const byPay = { upi: 0, cash: 0, card: 0, net_banking: 0 };
+  inMonth.forEach((x) => { const k = payKey(x); if (k in byPay) byPay[k] += Number(x[F.amount]); });
+
   $("stats").innerHTML = `
     <div class="stat">Total spent<b>${fmt(total)}</b></div>
     <div class="stat">Expenses<b>${inMonth.length}</b></div>
+    ${Object.entries(byPay).map(([k, v]) => `<div class="stat">${PAY_LABELS[k]}<b>${fmt(v)}</b></div>`).join("")}
     `;
 
   const bars = $("catBars"); bars.innerHTML = "";
@@ -400,7 +423,7 @@ function loadSummary() {
     div.append(label, bar); bars.appendChild(div);
   });
 }
-$("monthPicker").onchange = loadSummary;
+$("monthPicker").onchange = () => { renderTable(); loadSummary(); };
 
 /* ---------- create / edit / delete (with validation) ---------- */
 $("expenseForm").onsubmit = async (e) => {
@@ -421,7 +444,9 @@ $("expenseForm").onsubmit = async (e) => {
     return show("Amount cannot be more than ₹10,00,000.");
   if (!/^\d+(\.\d{1,2})?$/.test(amountText))
     return show("Amount can have at most 2 decimal places.");
-  if (category && !/^[A-Za-z ]{1,50}$/.test(category))
+  if (!category)
+    return show("Category is required.");
+  if (!/^[A-Za-z ]{1,50}$/.test(category))
     return show("Category must be letters only (no numbers or symbols).");
   if (note.length > 200)
     return show("Note can be at most 200 characters.");
@@ -429,7 +454,8 @@ $("expenseForm").onsubmit = async (e) => {
   const body = {
     [F.title]: title,
     [F.amount]: amount,
-    [F.category]: category || null
+    [F.category]: category,
+    [F.payment]: $("ePayment").value
   };
   if (expenseDate) body[F.date] = expenseDate;   // only sent when chosen
   if (note) body[F.note] = note;                 // only sent when typed
@@ -449,6 +475,7 @@ function startEdit(x) {
   $("eCategory").value = x[F.category] || "";
   $("eDate").value = getDate(x);
   $("eNote").value = x[F.note] || "";
+  $("ePayment").value = PAY_LABELS[payKey(x)] ? payKey(x) : "cash";
   $("formTitle").textContent = "Edit expense"; $("eSubmit").textContent = "Save";
   $("eCancel").classList.remove("hidden");
   window.scrollTo({ top: $("expenseForm").offsetTop - 80, behavior: "smooth" });
