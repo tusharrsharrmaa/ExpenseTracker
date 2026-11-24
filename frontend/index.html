@@ -467,7 +467,8 @@ async function deleteExpense(id) {
 }
 
 /* ---------- boot ---------- */
-renderAuthMode();
+fetch(API_BASE + "/").catch(() => {});
+renderAuthMode(); 
 if (token) enterApp();
 </script>
 </body>
