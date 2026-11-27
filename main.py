@@ -13,7 +13,7 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
 from database import engine, Base
-import model
+import models
 from routers import auth, expenses, users
 
 from exceptions import BusinessRuleError

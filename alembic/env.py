@@ -4,7 +4,7 @@ from logging.config import fileConfig
 from alembic import context
 
 from database import Base, DATABASE_URL, engine
-import model  # Register all SQLAlchemy models
+import models  # Register all SQLAlchemy models
 
 
 # ==========================================

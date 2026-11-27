@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from session import get_db
 
-from model import User, UserSession
+from models import User, UserSession
 
 from schemas import (
     UserCreate,

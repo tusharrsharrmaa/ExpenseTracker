@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from session import get_db
-from model import User, UserSession
+from models import User, UserSession
 
 
 # ==========================================

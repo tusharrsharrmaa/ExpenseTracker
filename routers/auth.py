@@ -12,7 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from session import get_db
 
-from model import User, UserSession
+from models import User, UserSession
 
 from schemas import LoginRequest, Token
 

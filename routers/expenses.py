@@ -1,6 +1,7 @@
-
 import logging
 from typing import List, Optional
+
+import numpy as np
 
 from fastapi import (
     APIRouter,
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from session import get_db
-import model
+import models
 
 from schemas import (
     ExpenseCreate,
@@ -54,10 +55,10 @@ def get_user_expense(
 ):
 
     expense = (
-        db.query(model.Expense)
+        db.query(models.Expense)
         .filter(
-            model.Expense.id == expense_id,
-            model.Expense.user_ID == user_id
+            models.Expense.id == expense_id,
+            models.Expense.user_ID == user_id
         )
         .first()
     )
@@ -97,7 +98,7 @@ def create_expense(
         # User ID comes from JWT token
         values.pop("user_ID", None)
 
-        expense = model.Expense(
+        expense = models.Expense(
             **values,
             user_ID=current_user.id
         )
@@ -175,26 +176,26 @@ def list_expenses(
     try:
 
         # Get only current user's expenses
-        query = db.query(model.Expense).filter(
-            model.Expense.user_ID == current_user.id
+        query = db.query(models.Expense).filter(
+            models.Expense.user_ID == current_user.id
         )
 
         # Exact amount filter
         if amount is not None:
             query = query.filter(
-                model.Expense.amount == amount
+                models.Expense.amount == amount
             )
 
         # Minimum amount filter
         if min_amount is not None:
             query = query.filter(
-                model.Expense.amount >= min_amount
+                models.Expense.amount >= min_amount
             )
 
         # Maximum amount filter
         if max_amount is not None:
             query = query.filter(
-                model.Expense.amount <= max_amount
+                models.Expense.amount <= max_amount
             )
 
         # Category search
@@ -209,15 +210,15 @@ def list_expenses(
                 )
 
             query = query.filter(
-                model.Expense.category.ilike(
+                models.Expense.category.ilike(
                     f"%{category}%"
                 )
             )
 
         # Latest expenses first
         expenses = query.order_by(
-            model.Expense.expense_date.desc(),
-            model.Expense.id.desc()
+            models.Expense.expense_date.desc(),
+            models.Expense.id.desc()
         ).all()
 
         return expenses
@@ -235,6 +236,59 @@ def list_expenses(
             status_code=500,
             detail="Database error while fetching expenses"
         )
+
+
+# ==========================================
+# 2B. EXPENSE INSIGHTS (NumPy)
+# GET /expenses/insights
+# NOTE: must stay ABOVE GET /{expense_id}
+# ==========================================
+
+@router.get("/insights")
+def expense_insights(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+
+    try:
+
+        rows = (
+            db.query(models.Expense.amount)
+            .filter(models.Expense.user_ID == current_user.id)
+            .all()
+        )
+
+    except SQLAlchemyError:
+
+        db.rollback()
+
+        logger.exception(
+            "Database error while fetching expense insights"
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="Database error while fetching insights"
+        )
+
+    if len(rows) < 3:
+        return {
+            "message": "Add at least 3 expenses to see insights"
+        }
+
+    amounts = np.array([float(r.amount) for r in rows])
+
+    avg = amounts.mean()
+    std = amounts.std()
+
+    return {
+        "count": len(amounts),
+        "total": round(float(amounts.sum()), 2),
+        "average": round(float(avg), 2),
+        "median": round(float(np.median(amounts)), 2),
+        "highest": round(float(amounts.max()), 2),
+        "unusual_expenses": amounts[amounts > avg + 2 * std].tolist(),
+    }
 
 
 # ==========================================

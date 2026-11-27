@@ -1,5 +1,5 @@
 from datetime import date , datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal , Optional
 from enum import Enum
 from pydantic import (
     AfterValidator,
@@ -8,6 +8,11 @@ from pydantic import (
     EmailStr,
     Field
 )
+class PaymentMethod(str, Enum):
+    CASH = "Cash"
+    UPI = "UPI"
+    CARD = "Card"
+    NET_BANKING = "Net Banking"
 
 
 # ==========================================
@@ -50,11 +55,6 @@ Category = Annotated[
 ]
 
 
-class PaymentMethod(str, Enum):
-    cash = "cash"
-    upi = "upi"
-    card = "card"
-    net_banking = "net_banking"
 Email = Annotated[
     EmailStr,
     AfterValidator(clean_email)
@@ -96,7 +96,7 @@ class ExpenseCreate(BaseModel):
     category: Category
 
     expense_date: date | None = None
-    payment_method : PaymentMethod = "cash"
+    payment_method: PaymentMethod = PaymentMethod.CASH
     
     note: str | None = Field(
         default = None,
@@ -120,7 +120,7 @@ class ExpenseUpdate(BaseModel):
     category: Category | None = None
 
     expense_date: date | None = None
-    payment_method: PaymentMethod | None = None
+    payment_method: Optional[PaymentMethod] = None
 
     note: str | None = Field(
         default=None,
@@ -144,7 +144,7 @@ class ExpenseOut(BaseModel):
     note: str | None
     created_at: datetime
     updated_at: datetime
-
+    payment_method: PaymentMethod
 
 # ==========================================
 # USER SCHEMAS
