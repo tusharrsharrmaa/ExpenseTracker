@@ -1,502 +1,717 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Expense Tracker</title>
-<style>
-  :root { --bg:#f5f6fa; --card:#fff; --ink:#1f2430; --muted:#6b7280; --brand:#4f46e5; --danger:#dc2626; --ok:#16a34a; --line:#e5e7eb; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
-  header h1 { margin:0; font-size:1.2rem; }
-  main { max-width:900px; margin:24px auto; padding:0 16px; }
-  .card { background:var(--card); border-radius:12px; padding:20px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
-  h2 { margin:0 0 14px; font-size:1.05rem; }
-  input, select, button { font:inherit; padding:9px 12px; border:1px solid var(--line); border-radius:8px; }
-  input, select { width:100%; }
-  input:invalid:not(:placeholder-shown) { border-color:var(--danger); }
-  button { background:var(--brand); color:#fff; border:none; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--brand); border:1px solid var(--brand); }
-  button.danger { background:var(--danger); }
-  button.small { padding:5px 10px; font-size:.85rem; }
-  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:10px; }
-  .actions { display:flex; gap:8px; flex-wrap:wrap; }
-  table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); font-size:.92rem; }
-  th { color:var(--muted); font-weight:600; }
-  .amount { font-variant-numeric:tabular-nums; font-weight:600; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; }
-  .stat { background:var(--bg); border-radius:10px; padding:14px; }
-  .stat b { display:block; font-size:1.4rem; margin-top:4px; }
-  .msg { padding:10px 12px; border-radius:8px; margin-bottom:12px; display:none; font-size:.9rem; }
-  .msg.err { display:block; background:#fee2e2; color:#991b1b; }
-  .msg.ok  { display:block; background:#dcfce7; color:#166534; }
-  .hidden { display:none !important; }
-  .muted { color:var(--muted); font-size:.9rem; }
-  .bar { height:8px; background:var(--brand); border-radius:4px; margin-top:4px; }
-  a.link { color:var(--brand); cursor:pointer; text-decoration:underline; }
-  .pw-wrap { position:relative; }
-  .eye { position:absolute; right:4px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--muted); padding:6px 8px; cursor:pointer; font-size:1.1rem; }
-  .hdr-right { display:flex; align-items:center; gap:12px; }
-  .chip { background:rgba(255,255,255,.18); padding:6px 12px; border-radius:999px; font-size:.9rem; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  button:disabled { opacity:.65; cursor:not-allowed; }
-  label.lbl { display:block; font-size:.8rem; color:var(--muted); margin-bottom:4px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --card: #fff;
+      --ink: #1f2430;
+      --muted: #6b7280;
+      --brand: #4f46e5;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --line: #e5e7eb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    input,
+    select {
+      width: 100%;
+    }
+
+    input:invalid:not(:placeholder-shown) {
+      border-color: var(--danger);
+    }
+
+    button {
+      background: var(--brand);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--brand);
+      border: 1px solid var(--brand);
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.small {
+      padding: 5px 10px;
+      font-size: .85rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: .92rem;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .amount {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 1.4rem;
+      margin-top: 4px;
+    }
+
+    .msg {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      display: none;
+      font-size: .9rem;
+    }
+
+    .msg.err {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .msg.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .bar {
+      height: 8px;
+      background: var(--brand);
+      border-radius: 4px;
+      margin-top: 4px;
+    }
+
+    a.link {
+      color: var(--brand);
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+
+    .eye {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 6px 8px;
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .hdr-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, .18);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: .9rem;
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    button:disabled {
+      opacity: .65;
+      cursor: not-allowed;
+    }
+
+    label.lbl {
+      display: block;
+      font-size: .8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+  </style>
 </head>
+
 <body>
 
-<header>
-  <h1>💸 Expense Tracker</h1>
-  <div class="hdr-right">
-    <span id="userChip" class="chip hidden"></span>
-    <button id="logoutBtn" class="ghost hidden" style="color:#fff;border-color:#fff">Logout</button>
-  </div>
-</header>
+  <header>
+    <h1>💸 Expense Tracker</h1>
+    <div class="hdr-right">
+      <span id="userChip" class="chip hidden"></span>
+      <button id="logoutBtn" class="ghost hidden" style="color:#fff;border-color:#fff">Logout</button>
+    </div>
+  </header>
 
-<main>
-  <div id="msg" class="msg"></div>
+  <main>
+    <div id="msg" class="msg"></div>
 
-  <!-- ===== AUTH VIEW ===== -->
-  <section id="authView" class="card">
-    <h2 id="authTitle">Login</h2>
-    <form id="authForm" novalidate>
-      <div class="row">
-        <input id="fullname" placeholder="Name" class="hidden">
-        <input id="name" placeholder="Username" class="hidden">
-        <input id="email" type="email" placeholder="Email" required>
-        <div class="pw-wrap">
-          <input id="password" type="password" placeholder="Password" required style="padding-right:44px">
-          <button type="button" id="eyeBtn" class="eye" aria-label="Show or hide password">👁</button>
-        </div>
-      </div>
-      <div class="actions">
-        <button type="submit" id="authSubmit">Login</button>
-        <span class="muted"><span id="toggleText">No account?</span> <a class="link" id="toggleLink">Register</a></span>
-      </div>
-    </form>
-  </section>
-
-  <!-- ===== APP VIEW ===== -->
-  <div id="appView" class="hidden">
-
-    <section class="card">
-      <h2>This month</h2>
-      <div class="row" style="max-width:260px">
-        <input type="month" id="monthPicker">
-      </div>
-      <div class="stats" id="stats"></div>
-      <div id="catBars" style="margin-top:16px"></div>
-    </section>
-
-    <section class="card">
-      <h2 id="formTitle">Add expense</h2>
-      <form id="expenseForm" novalidate>
+    <!-- ===== AUTH VIEW ===== -->
+    <section id="authView" class="card">
+      <h2 id="authTitle">Login</h2>
+      <form id="authForm" novalidate>
         <div class="row">
-          <div>
-            <label class="lbl" for="eTitle">Title</label>
-            <input id="eTitle" placeholder="Title (e.g. Lunch)" required minlength="2" maxlength="100">
-          </div>
-          <div>
-            <label class="lbl" for="eAmount">Amount</label>
-            <input id="eAmount" type="number" step="0.01" min="0.01" max="1000000" placeholder="Amount (max 10,00,000)" required>
-          </div>
-          <div>
-            <label class="lbl" for="ePayment">Payment method</label>
-            <select id="ePayment" required>
-              <option value="upi">UPI</option>
-              <option value="cash">Cash</option>
-              <option value="card">Credit Card</option>
-              <option value="net_banking">Net Banking</option>
-            </select>
-          </div>
-          <div>
-            <label class="lbl" for="eCategory">Category</label>
-            <input id="eCategory" placeholder="Category (e.g. Food)" pattern="[A-Za-z ]+" title="Letters only, no numbers" maxlength="50" required>
-          </div>
-          <div>
-            <label class="lbl" for="eDate">Date</label>
-            <input id="eDate" type="date">
-          </div>
-          <div>
-            <label class="lbl" for="eNote">Note</label>
-            <input id="eNote" placeholder="e.g. online order on Swiggy" maxlength="200">
+          <input id="fullname" placeholder="Name" class="hidden">
+          <input id="name" placeholder="Username" class="hidden">
+          <input id="email" type="email" placeholder="Email" required>
+          <div class="pw-wrap">
+            <input id="password" type="password" placeholder="Password" required style="padding-right:44px">
+            <button type="button" id="eyeBtn" class="eye" aria-label="Show or hide password">👁</button>
           </div>
         </div>
         <div class="actions">
-          <button type="submit" id="eSubmit">Add</button>
-          <button type="button" class="ghost hidden" id="eCancel">Cancel edit</button>
+          <button type="submit" id="authSubmit">Login</button>
+          <span class="muted"><span id="toggleText">No account?</span> <a class="link"
+              id="toggleLink">Register</a></span>
         </div>
       </form>
     </section>
 
-    <section class="card">
-      <h2>Expenses</h2>
-      <table>
-        <thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Payment</th><th>Note</th><th>Amount</th><th></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p id="empty" class="muted hidden">No expenses for this month. Pick another month or add one above.</p>
-    </section>
-  </div>
-</main>
+    <!-- ===== APP VIEW ===== -->
+    <div id="appView" class="hidden">
 
-<script>
-/* ============================================================
-   CONFIG — change these to match YOUR API.
-   ============================================================ */
+      <section class="card">
+        <h2>This month</h2>
+        <div class="row" style="max-width:260px">
+          <input type="month" id="monthPicker">
+        </div>
+        <div class="stats" id="stats"></div>
+        <div id="catBars" style="margin-top:16px"></div>
+      </section>
 
-// Local testing uses your own backend; anywhere else uses Render.
-const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
-  ? "http://127.0.0.1:8000"
-  : "https://expense-tracker-api-g65h.onrender.com";
+      <section class="card">
+        <h2 id="formTitle">Add expense</h2>
+        <form id="expenseForm" novalidate>
+          <div class="row">
+            <div>
+              <label class="lbl" for="eTitle">Title</label>
+              <input id="eTitle" placeholder="Title (e.g. Lunch)" required minlength="2" maxlength="100">
+            </div>
+            <div>
+              <label class="lbl" for="eAmount">Amount</label>
+              <input id="eAmount" type="number" step="0.01" min="0.01" max="1000000"
+                placeholder="Amount (max 10,00,000)" required>
+            </div>
+            <div>
+              <label class="lbl" for="ePayment">Payment method</label>
+              <select id="ePayment" required>
+                <option value="upi">UPI</option>
+                <option value="cash">Cash</option>
+                <option value="card">Credit Card</option>
+                <option value="net_banking">Net Banking</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl" for="eCategory">Category</label>
+              <input id="eCategory" placeholder="Category (e.g. Food)" pattern="[A-Za-z ]+"
+                title="Letters only, no numbers" maxlength="50" required>
+            </div>
+            <div>
+              <label class="lbl" for="eDate">Date</label>
+              <input id="eDate" type="date">
+            </div>
+            <div>
+              <label class="lbl" for="eNote">Note</label>
+              <input id="eNote" placeholder="e.g. online order on Swiggy" maxlength="200">
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" id="eSubmit">Add</button>
+            <button type="button" class="ghost hidden" id="eCancel">Cancel edit</button>
+          </div>
+        </form>
+      </section>
 
-const ROUTES = {
-  register: { method: "POST",   path: "/users/" },
-  login:    { method: "POST",   path: "/auth/login" },
-  logout:   { method: "POST",   path: "/auth/logout" },
-  me:       { method: "GET",    path: "/auth/me" },
-  list:     { method: "GET",    path: "/expenses" },
-  create:   { method: "POST",   path: "/expenses" },
-  update:   (id) => ({ method: "PUT",    path: `/expenses/${id}` }),
-  remove:   (id) => ({ method: "DELETE", path: `/expenses/${id}` }),
-  summary:  { method: "GET",    path: "/expenses/summary" }
-};
+      <section class="card">
+        <h2>Expenses</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Payment</th>
+              <th>Note</th>
+              <th>Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="muted hidden">No expenses for this month. Pick another month or add one above.</p>
+      </section>
+    </div>
+  </main>
 
-// Field names your expense JSON uses. They must match your backend schema
-// EXACTLY, including lowercase. If your schema calls the note "msg" or
-// "description", change only the word on the "note:" line.
-const F = {
-  id: "id",
-  title: "title",
-  amount: "amount",
-  payment: "payment_method",
-  category: "category",
-  date: "expense_date",
-  note: "note"
-};
+  <script>
+    /* ============================================================
+       CONFIG — change these to match YOUR API.
+       ============================================================ */
 
-// Input limits (keep these the same as your backend schema)
-const MAX_AMOUNT = 1000000;
+    // Local testing uses your own backend; anywhere else uses Render.
+    const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
+      ? "http://127.0.0.1:8000"
+      : "https://expense-tracker-api-g65h.onrender.com";
 
-// Values must match the PaymentMethod enum in schemas.py
-const PAY_LABELS = { cash: "Cash", upi: "UPI", card: "Credit Card", net_banking: "Net Banking" };
-const payKey = (x) => String(x[F.payment] || "").toLowerCase();   // old rows may hold "Cash"
-/* ============================================================ */
+    const ROUTES = {
+      register: { method: "POST", path: "/users/" },
+      login: { method: "POST", path: "/auth/login" },
+      logout: { method: "POST", path: "/auth/logout" },
+      me: { method: "GET", path: "/auth/me" },
+      list: { method: "GET", path: "/expenses" },
+      create: { method: "POST", path: "/expenses" },
+      update: (id) => ({ method: "PUT", path: `/expenses/${id}` }),
+      remove: (id) => ({ method: "DELETE", path: `/expenses/${id}` }),
+      summary: { method: "GET", path: "/expenses/summary" }
+    };
 
-const $ = (id) => document.getElementById(id);
-let token = localStorage.getItem("token");
-let registerMode = false;
-let editingId = null;
-let expenses = [];
+    // Field names your expense JSON uses. They must match your backend schema
+    // EXACTLY, including lowercase. If your schema calls the note "msg" or
+    // "description", change only the word on the "note:" line.
+    const F = {
+      id: "id",
+      title: "title",
+      amount: "amount",
+      payment: "payment_method",
+      category: "category",
+      date: "expense_date",
+      note: "note"
+    };
 
-/* ---------- helpers ---------- */
-function show(text, type = "err") {
-  const m = $("msg"); m.textContent = text; m.className = "msg " + type;
-  if (type === "ok") setTimeout(() => (m.className = "msg"), 2500);
-}
-function clearMsg() { $("msg").className = "msg"; }
+    // Input limits (keep these the same as your backend schema)
+    const MAX_AMOUNT = 1000000;
 
-/* ---------- friendly error messages ---------- */
-const FIELD_LABELS = {
-  email: "Email", password: "Password", username: "Username", name: "Name",
-  title: "Title", amount: "Amount", category: "Category",
-  expense_date: "Date", note: "Note", payment_method: "Payment method"
-};
+    // Values must match the PaymentMethod enum in schemas.py
+    const PAY_LABELS = { cash: "Cash", upi: "UPI", card: "Credit Card", net_banking: "Net Banking" };
+    const payKey = (x) => String(x[F.payment]);   // old rows may hold "Cash"
+    /* ============================================================ */
 
-function cleanMsg(m) {
-  return String(m || "").replace(/^Value error,\s*/i, "").replace(/^./, (c) => c.toUpperCase());
-}
+    const $ = (id) => document.getElementById(id);
+    let token = localStorage.getItem("token");
+    let registerMode = false;
+    let editingId = null;
+    let expenses = [];
 
-function friendlyError(status, detail) {
-  if (Array.isArray(detail)) {
-    return detail.map((d) => {
-      const field = FIELD_LABELS[d.loc && d.loc[d.loc.length - 1]];
-      const msg = cleanMsg(d.msg);
-      return field ? `${field}: ${msg}` : msg;
-    }).join(" • ");
-  }
-  if (typeof detail === "string" && detail && status < 500) return cleanMsg(detail);
-  if (status === 404) return "We couldn't find what you were looking for.";
-  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
-  if (status >= 500) return "Something went wrong on our side. Please try again in a moment.";
-  return "Something went wrong. Please try again.";
-}
-
-async function api(route, { body, form, query } = {}) {
-  const headers = {};
-  if (token) headers["Authorization"] = "Bearer " + token;
-  let payload;
-  if (form)      { headers["Content-Type"] = "application/x-www-form-urlencoded"; payload = new URLSearchParams(form); }
-  else if (body) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
-  const qs = query ? "?" + new URLSearchParams(query) : "";
-
-  let res;
-  try {
-    res = await fetch(API_BASE + route.path + qs, { method: route.method, headers, body: payload });
-  } catch {
-    throw new Error("Can't reach the server. Check your internet connection and try again. If the server was idle, give it a few seconds to wake up.");
-  }
-
-  if (res.status === 401 && token) { doLocalLogout(); throw new Error("Your session has expired. Please log in again."); }
-  if (!res.ok) {
-    let detail = null;
-    try { detail = (await res.json()).detail; } catch {}
-    throw new Error(friendlyError(res.status, detail));
-  }
-  return res.status === 204 ? null : res.json().catch(() => null);
-}
-
-/* ---------- show / hide password ---------- */
-$("eyeBtn").onclick = () => {
-  const p = $("password");
-  const hidden = p.type === "password";
-  p.type = hidden ? "text" : "password";
-  $("eyeBtn").textContent = hidden ? "🙈" : "👁";
-};
-
-/* ---------- auth ---------- */
-function renderAuthMode() {
-  $("authTitle").textContent = registerMode ? "Register" : "Login";
-  $("authSubmit").textContent = registerMode ? "Create account" : "Login";
-  $("toggleText").textContent = registerMode ? "Have an account?" : "No account?";
-  $("toggleLink").textContent = registerMode ? "Login" : "Register";
-  $("name").classList.toggle("hidden", !registerMode);
-  $("fullname").classList.toggle("hidden", !registerMode);
-}
-$("toggleLink").onclick = () => { registerMode = !registerMode; renderAuthMode(); clearMsg(); };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-function fail(msg, fieldId) {
-  show(msg);
-  if (fieldId) $(fieldId).focus();
-}
-
-$("authForm").onsubmit = async (e) => {
-  e.preventDefault(); clearMsg();
-  const email = $("email").value.trim(), password = $("password").value;
-  const fullname = $("fullname").value.trim(), username = $("name").value.trim();
-
-  if (registerMode) {
-    if (!/^[A-Za-z][A-Za-z .'-]{1,49}$/.test(fullname))
-      return fail("Please enter your name (letters only, at least 2 characters).", "fullname");
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(username))
-      return fail("Username must be 3 to 20 characters: letters, numbers or underscore only.", "name");
-  }
-  if (!email) return fail("Please enter your email address.", "email");
-  if (!EMAIL_RE.test(email)) return fail("That doesn't look like a valid email address.", "email");
-  if (!password) return fail("Please enter your password.", "password");
-  if (registerMode && password.length < 8) return fail("Password must be at least 8 characters.", "password");
-
-  const btn = $("authSubmit");
-  btn.disabled = true;
-  btn.textContent = registerMode ? "Creating account…" : "Logging in…";
-  try {
-    if (registerMode) {
-      await api(ROUTES.register, { body: { name: fullname, username, email, password } });
-      show("Account created. Please log in.", "ok");
-      registerMode = false; renderAuthMode();
-      return;
+    /* ---------- helpers ---------- */
+    function show(text, type = "err") {
+      const m = $("msg"); m.textContent = text; m.className = "msg " + type;
+      if (type === "ok") setTimeout(() => (m.className = "msg"), 2500);
     }
-    token = null;   // make sure an old token is not sent with a fresh login
-    const data = await api(ROUTES.login, { body: { email, password } });
-    if (!data || !data.access_token) {
-      throw new Error("Login did not work. Please try again in a moment.");
+    function clearMsg() { $("msg").className = "msg"; }
+
+    /* ---------- friendly error messages ---------- */
+    const FIELD_LABELS = {
+      email: "Email", password: "Password", username: "Username", name: "Name",
+      title: "Title", amount: "Amount", category: "Category",
+      expense_date: "Date", note: "Note", payment_method: "Payment method"
+    };
+
+    function cleanMsg(m) {
+      return String(m || "").replace(/^Value error,\s*/i, "").replace(/^./, (c) => c.toUpperCase());
     }
-    token = data.access_token;
-    localStorage.setItem("token", token);
-    localStorage.setItem("userLabel", email);   // fallback label until the username loads
-    $("password").value = "";
-    enterApp();
-  } catch (err) { show(err.message); }
-  finally { btn.disabled = false; renderAuthMode(); }
-};
 
-function doLocalLogout() {
-  token = null;
-  localStorage.removeItem("token");
-  localStorage.removeItem("userLabel");
-  $("authView").classList.remove("hidden");
-  $("appView").classList.add("hidden");
-  $("logoutBtn").classList.add("hidden");
-  $("userChip").classList.add("hidden");
-}
-
-/* Shows the logged-in username in the header */
-async function loadMe() {
-  let label = localStorage.getItem("userLabel");
-  try {
-    const me = await api(ROUTES.me);
-    if (me) {
-      label = me.username || me.name || me.email || label;
-      if (label) localStorage.setItem("userLabel", label);
+    function friendlyError(status, detail) {
+      if (Array.isArray(detail)) {
+        return detail.map((d) => {
+          const field = FIELD_LABELS[d.loc && d.loc[d.loc.length - 1]];
+          const msg = cleanMsg(d.msg);
+          return field ? `${field}: ${msg}` : msg;
+        }).join(" • ");
+      }
+      if (typeof detail === "string" && detail && status < 500) return cleanMsg(detail);
+      if (status === 404) return "We couldn't find what you were looking for.";
+      if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+      if (status >= 500) return "Something went wrong on our side. Please try again in a moment.";
+      return "Something went wrong. Please try again.";
     }
-  } catch {}
-  if (!token) return;   // logged out while loading
-  if (label) {
-    $("userChip").textContent = "👤 " + label;
-    $("userChip").classList.remove("hidden");
-  }
-}
-$("logoutBtn").onclick = async () => {
-  try { await api(ROUTES.logout); } catch {}
-  doLocalLogout();
-};
 
-/* ---------- app ---------- */
-function enterApp() {
-  $("authView").classList.add("hidden");
-  $("appView").classList.remove("hidden");
-  $("logoutBtn").classList.remove("hidden");
-  const now = new Date();
-  if (!$("monthPicker").value)
-    $("monthPicker").value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  loadMe();
-  loadAll();
-}
+    async function api(route, { body, form, query } = {}) {
+      const headers = {};
+      if (token) headers["Authorization"] = "Bearer " + token;
+      let payload;
+      if (form) { headers["Content-Type"] = "application/x-www-form-urlencoded"; payload = new URLSearchParams(form); }
+      else if (body) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+      const qs = query ? "?" + new URLSearchParams(query) : "";
 
-async function loadAll() {
-  try {
-    expenses = (await api(ROUTES.list)) || [];
-    renderTable();
-    loadSummary();
-  } catch (err) { show(err.message); }
-}
+      let res;
+      try {
+        res = await fetch(API_BASE + route.path + qs, { method: route.method, headers, body: payload });
+      } catch {
+        throw new Error("Can't reach the server. Check your internet connection and try again. If the server was idle, give it a few seconds to wake up.");
+      }
 
-function fmt(n) { return "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      if (res.status === 401 && token) { doLocalLogout(); throw new Error("Your session has expired. Please log in again."); }
+      if (!res.ok) {
+        let detail = null;
+        try { detail = (await res.json()).detail; } catch { }
+        throw new Error(friendlyError(res.status, detail));
+      }
+      return res.status === 204 ? null : res.json().catch(() => null);
+    }
 
-function getDate(x) {
-  let v = x[F.date];
-  if (!v) { const k = Object.keys(x).find((k) => /date|created|time/i.test(k)); if (k) v = x[k]; }
-  return (v || "").toString().slice(0, 10);
-}
+    /* ---------- show / hide password ---------- */
+    $("eyeBtn").onclick = () => {
+      const p = $("password");
+      const hidden = p.type === "password";
+      p.type = hidden ? "text" : "password";
+      $("eyeBtn").textContent = hidden ? "🙈" : "👁";
+    };
 
-function selectedMonthExpenses() {
-  const m = $("monthPicker").value;                 // e.g. "2026-11", or "" if cleared
-  return m ? expenses.filter((x) => getDate(x).startsWith(m)) : expenses;
-}
+    /* ---------- auth ---------- */
+    function renderAuthMode() {
+      $("authTitle").textContent = registerMode ? "Register" : "Login";
+      $("authSubmit").textContent = registerMode ? "Create account" : "Login";
+      $("toggleText").textContent = registerMode ? "Have an account?" : "No account?";
+      $("toggleLink").textContent = registerMode ? "Login" : "Register";
+      $("name").classList.toggle("hidden", !registerMode);
+      $("fullname").classList.toggle("hidden", !registerMode);
+    }
+    $("toggleLink").onclick = () => { registerMode = !registerMode; renderAuthMode(); clearMsg(); };
 
-function renderTable() {
-  const list = selectedMonthExpenses();
-  const tbody = $("rows"); tbody.innerHTML = "";
-  $("empty").classList.toggle("hidden", list.length > 0);
-  for (const x of list) {
-    const tr = document.createElement("tr");
-    const cells = [getDate(x), x[F.title], x[F.category] || "—", PAY_LABELS[payKey(x)] || "—", x[F.note] || "—"];
-    cells.forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-    const amt = document.createElement("td"); amt.className = "amount"; amt.textContent = fmt(x[F.amount]); tr.appendChild(amt);
+    function fail(msg, fieldId) {
+      show(msg);
+      if (fieldId) $(fieldId).focus();
+    }
 
-    const act = document.createElement("td"); act.className = "actions";
-    const ed = document.createElement("button"); ed.className = "small ghost"; ed.textContent = "Edit";
-    ed.onclick = () => startEdit(x);
-    const del = document.createElement("button"); del.className = "small danger"; del.textContent = "Delete";
-    del.onclick = () => deleteExpense(x[F.id]);
-    act.append(ed, del); tr.appendChild(act);
-    tbody.appendChild(tr);
-  }
-}
+    $("authForm").onsubmit = async (e) => {
+      e.preventDefault(); clearMsg();
+      const email = $("email").value.trim(), password = $("password").value;
+      const fullname = $("fullname").value.trim(), username = $("name").value.trim();
 
-function loadSummary() {
-  const inMonth = selectedMonthExpenses();
-  const total = inMonth.reduce((s, x) => s + Number(x[F.amount]), 0);
+      if (registerMode) {
+        if (!/^[A-Za-z][A-Za-z .'-]{1,49}$/.test(fullname))
+          return fail("Please enter your name (letters only, at least 2 characters).", "fullname");
+        if (!/^[A-Za-z0-9_]{3,20}$/.test(username))
+          return fail("Username must be 3 to 20 characters: letters, numbers or underscore only.", "name");
+      }
+      if (!email) return fail("Please enter your email address.", "email");
+      if (!EMAIL_RE.test(email)) return fail("That doesn't look like a valid email address.", "email");
+      if (!password) return fail("Please enter your password.", "password");
+      if (registerMode && password.length < 8) return fail("Password must be at least 8 characters.", "password");
 
-  const byCat = {};
-  inMonth.forEach((x) => { const c = x[F.category] || "Uncategorised"; byCat[c] = (byCat[c] || 0) + Number(x[F.amount]); });
+      const btn = $("authSubmit");
+      btn.disabled = true;
+      btn.textContent = registerMode ? "Creating account…" : "Logging in…";
+      try {
+        if (registerMode) {
+          await api(ROUTES.register, { body: { name: fullname, username, email, password } });
+          show("Account created. Please log in.", "ok");
+          registerMode = false; renderAuthMode();
+          return;
+        }
+        token = null;   // make sure an old token is not sent with a fresh login
+        const data = await api(ROUTES.login, { body: { email, password } });
+        if (!data || !data.access_token) {
+          throw new Error("Login did not work. Please try again in a moment.");
+        }
+        token = data.access_token;
+        localStorage.setItem("token", token);
+        localStorage.setItem("userLabel", email);   // fallback label until the username loads
+        $("password").value = "";
+        enterApp();
+      } catch (err) { show(err.message); }
+      finally { btn.disabled = false; renderAuthMode(); }
+    };
 
-  const byPay = { upi: 0, cash: 0, card: 0, net_banking: 0 };
-  inMonth.forEach((x) => { const k = payKey(x); if (k in byPay) byPay[k] += Number(x[F.amount]); });
+    function doLocalLogout() {
+      token = null;
+      localStorage.removeItem("token");
+      localStorage.removeItem("userLabel");
+      $("authView").classList.remove("hidden");
+      $("appView").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      $("userChip").classList.add("hidden");
+    }
 
-  $("stats").innerHTML = `
+    /* Shows the logged-in username in the header */
+    async function loadMe() {
+      let label = localStorage.getItem("userLabel");
+      try {
+        const me = await api(ROUTES.me);
+        if (me) {
+          label = me.username || me.name || me.email || label;
+          if (label) localStorage.setItem("userLabel", label);
+        }
+      } catch { }
+      if (!token) return;   // logged out while loading
+      if (label) {
+        $("userChip").textContent = "👤 " + label;
+        $("userChip").classList.remove("hidden");
+      }
+    }
+    $("logoutBtn").onclick = async () => {
+      try { await api(ROUTES.logout); } catch { }
+      doLocalLogout();
+    };
+
+    /* ---------- app ---------- */
+    function enterApp() {
+      $("authView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+      $("logoutBtn").classList.remove("hidden");
+      const now = new Date();
+      if (!$("monthPicker").value)
+        $("monthPicker").value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      loadMe();
+      loadAll();
+    }
+
+    async function loadAll() {
+      try {
+        expenses = (await api(ROUTES.list)) || [];
+        renderTable();
+        loadSummary();
+      } catch (err) { show(err.message); }
+    }
+
+    function fmt(n) { return "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+    function getDate(x) {
+      let v = x[F.date];
+      if (!v) { const k = Object.keys(x).find((k) => /date|created|time/i.test(k)); if (k) v = x[k]; }
+      return (v || "").toString().slice(0, 10);
+    }
+
+    function selectedMonthExpenses() {
+      const m = $("monthPicker").value;                 // e.g. "2026-11", or "" if cleared
+      return m ? expenses.filter((x) => getDate(x).startsWith(m)) : expenses;
+    }
+
+    function renderTable() {
+      const list = selectedMonthExpenses();
+      const tbody = $("rows"); tbody.innerHTML = "";
+      $("empty").classList.toggle("hidden", list.length > 0);
+      for (const x of list) {
+        const tr = document.createElement("tr");
+        const cells = [getDate(x), x[F.title], x[F.category] || "—", PAY_LABELS[payKey(x)] || "—", x[F.note] || "—"];
+        cells.forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
+
+        const amt = document.createElement("td"); amt.className = "amount"; amt.textContent = fmt(x[F.amount]); tr.appendChild(amt);
+
+        const act = document.createElement("td"); act.className = "actions";
+        const ed = document.createElement("button"); ed.className = "small ghost"; ed.textContent = "Edit";
+        ed.onclick = () => startEdit(x);
+        const del = document.createElement("button"); del.className = "small danger"; del.textContent = "Delete";
+        del.onclick = () => deleteExpense(x[F.id]);
+        act.append(ed, del); tr.appendChild(act);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function loadSummary() {
+      const inMonth = selectedMonthExpenses();
+      const total = inMonth.reduce((s, x) => s + Number(x[F.amount]), 0);
+
+      const byCat = {};
+      inMonth.forEach((x) => { const c = x[F.category] || "Uncategorised"; byCat[c] = (byCat[c] || 0) + Number(x[F.amount]); });
+
+      const byPay = { upi: 0, cash: 0, card: 0, net_banking: 0 };
+      inMonth.forEach((x) => { const k = payKey(x); if (k in byPay) byPay[k] += Number(x[F.amount]); });
+
+      $("stats").innerHTML = `
     <div class="stat">Total spent<b>${fmt(total)}</b></div>
     <div class="stat">Expenses<b>${inMonth.length}</b></div>
     ${Object.entries(byPay).map(([k, v]) => `<div class="stat">${PAY_LABELS[k]}<b>${fmt(v)}</b></div>`).join("")}
     `;
 
-  const bars = $("catBars"); bars.innerHTML = "";
-  Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([cat, sum]) => {
-    const div = document.createElement("div"); div.style.marginBottom = "10px";
-    const label = document.createElement("div"); label.className = "muted";
-    label.textContent = `${cat} — ${fmt(sum)}`;
-    const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = (total ? (sum / total) * 100 : 0) + "%";
-    div.append(label, bar); bars.appendChild(div);
-  });
-}
-$("monthPicker").onchange = () => { renderTable(); loadSummary(); };
+      const bars = $("catBars"); bars.innerHTML = "";
+      Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([cat, sum]) => {
+        const div = document.createElement("div"); div.style.marginBottom = "10px";
+        const label = document.createElement("div"); label.className = "muted";
+        label.textContent = `${cat} — ${fmt(sum)}`;
+        const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = (total ? (sum / total) * 100 : 0) + "%";
+        div.append(label, bar); bars.appendChild(div);
+      });
+    }
+    $("monthPicker").onchange = () => { renderTable(); loadSummary(); };
 
-/* ---------- create / edit / delete (with validation) ---------- */
-$("expenseForm").onsubmit = async (e) => {
-  e.preventDefault(); clearMsg();
+    /* ---------- create / edit / delete (with validation) ---------- */
+    $("expenseForm").onsubmit = async (e) => {
+      e.preventDefault(); clearMsg();
 
-  const title = $("eTitle").value.trim();
-  const amountText = $("eAmount").value.trim();
-  const amount = parseFloat(amountText);
-  const category = $("eCategory").value.trim();
-  const expenseDate = $("eDate").value;          // "YYYY-MM-DD" or ""
-  const note = $("eNote").value.trim();
+      const title = $("eTitle").value.trim();
+      const amountText = $("eAmount").value.trim();
+      const amount = parseFloat(amountText);
+      const category = $("eCategory").value.trim();
+      const expenseDate = $("eDate").value;          // "YYYY-MM-DD" or ""
+      const note = $("eNote").value.trim();
 
-  if (title.length < 2 || title.length > 100)
-    return show("Title must be 2 to 100 characters.");
-  if (!Number.isFinite(amount) || amount <= 0)
-    return show("Amount must be greater than 0.");
-  if (amount > MAX_AMOUNT)
-    return show("Amount cannot be more than ₹10,00,000.");
-  if (!/^\d+(\.\d{1,2})?$/.test(amountText))
-    return show("Amount can have at most 2 decimal places.");
-  if (!category)
-    return show("Category is required.");
-  if (!/^[A-Za-z ]{1,50}$/.test(category))
-    return show("Category must be letters only (no numbers or symbols).");
-  if (note.length > 200)
-    return show("Note can be at most 200 characters.");
+      if (title.length < 2 || title.length > 100)
+        return show("Title must be 2 to 100 characters.");
+      if (!Number.isFinite(amount) || amount <= 0)
+        return show("Amount must be greater than 0.");
+      if (amount > MAX_AMOUNT)
+        return show("Amount cannot be more than ₹10,00,000.");
+      if (!/^\d+(\.\d{1,2})?$/.test(amountText))
+        return show("Amount can have at most 2 decimal places.");
+      if (!category)
+        return show("Category is required.");
+      if (!/^[A-Za-z ]{1,50}$/.test(category))
+        return show("Category must be letters only (no numbers or symbols).");
+      if (note.length > 200)
+        return show("Note can be at most 200 characters.");
 
-  const body = {
-    [F.title]: title,
-    [F.amount]: amount,
-    [F.category]: category,
-    [F.payment]: $("ePayment").value
-  };
-  if (expenseDate) body[F.date] = expenseDate;   // only sent when chosen
-  if (note) body[F.note] = note;                 // only sent when typed
+      const body = {
+        [F.title]: title,
+        [F.amount]: amount,
+        [F.category]: category,
+        [F.payment]: $("ePayment").value
+      };
+      if (expenseDate) body[F.date] = expenseDate;   // only sent when chosen
+      if (note) body[F.note] = note;                 // only sent when typed
 
-  try {
-    if (editingId !== null) await api(ROUTES.update(editingId), { body });
-    else await api(ROUTES.create, { body });
-    show(editingId !== null ? "Expense updated." : "Expense added.", "ok");
-    resetForm(); loadAll();
-  } catch (err) { show(err.message); }
-};
+      try {
+        if (editingId !== null) await api(ROUTES.update(editingId), { body });
+        else await api(ROUTES.create, { body });
+        show(editingId !== null ? "Expense updated." : "Expense added.", "ok");
+        resetForm(); loadAll();
+      } catch (err) { show(err.message); }
+    };
 
-function startEdit(x) {
-  editingId = x[F.id];
-  $("eTitle").value = x[F.title];
-  $("eAmount").value = x[F.amount];
-  $("eCategory").value = x[F.category] || "";
-  $("eDate").value = getDate(x);
-  $("eNote").value = x[F.note] || "";
-  $("ePayment").value = PAY_LABELS[payKey(x)] ? payKey(x) : "cash";
-  $("formTitle").textContent = "Edit expense"; $("eSubmit").textContent = "Save";
-  $("eCancel").classList.remove("hidden");
-  window.scrollTo({ top: $("expenseForm").offsetTop - 80, behavior: "smooth" });
-}
-function resetForm() {
-  editingId = null; $("expenseForm").reset();
-  $("formTitle").textContent = "Add expense"; $("eSubmit").textContent = "Add";
-  $("eCancel").classList.add("hidden");
-}
-$("eCancel").onclick = resetForm;
+    function startEdit(x) {
+      editingId = x[F.id];
+      $("eTitle").value = x[F.title];
+      $("eAmount").value = x[F.amount];
+      $("eCategory").value = x[F.category] || "";
+      $("eDate").value = getDate(x);
+      $("eNote").value = x[F.note] || "";
+      $("ePayment").value = PAY_LABELS[payKey(x)] ? payKey(x) : "cash";
+      $("formTitle").textContent = "Edit expense"; $("eSubmit").textContent = "Save";
+      $("eCancel").classList.remove("hidden");
+      window.scrollTo({ top: $("expenseForm").offsetTop - 80, behavior: "smooth" });
+    }
+    function resetForm() {
+      editingId = null; $("expenseForm").reset();
+      $("formTitle").textContent = "Add expense"; $("eSubmit").textContent = "Add";
+      $("eCancel").classList.add("hidden");
+    }
+    $("eCancel").onclick = resetForm;
 
-async function deleteExpense(id) {
-  if (!confirm("Delete this expense?")) return;
-  try { await api(ROUTES.remove(id)); show("Deleted.", "ok"); loadAll(); }
-  catch (err) { show(err.message); }
-}
+    async function deleteExpense(id) {
+      if (!confirm("Delete this expense?")) return;
+      try { await api(ROUTES.remove(id)); show("Deleted.", "ok"); loadAll(); }
+      catch (err) { show(err.message); }
+    }
 
-/* ---------- boot ---------- */
-fetch(API_BASE + "/").catch(() => {});
-renderAuthMode(); 
-if (token) enterApp();
-</script>
+    /* ---------- boot ---------- */
+    fetch(API_BASE + "/").catch(() => { });
+    renderAuthMode();
+    if (token) enterApp();
+  </script>
 </body>
+
 </html>
