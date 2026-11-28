@@ -181,7 +181,7 @@ const MAX_AMOUNT = 1000000;
 
 // Values must match the PaymentMethod enum in schemas.py
 const PAY_LABELS = { cash: "Cash", upi: "UPI", card: "Credit Card", net_banking: "Net Banking" };
-const payKey = (x) => String(x[F.payment] || "").toLowerCase();   // old rows may hold "Cash"
+const payKey = (x) => String(x[F.payment] || "");   // old rows may hold "Cash"
 /* ============================================================ */
 
 const $ = (id) => document.getElementById(id);
