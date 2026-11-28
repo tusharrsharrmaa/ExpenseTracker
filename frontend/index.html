@@ -307,10 +307,10 @@
             <div>
               <label class="lbl" for="ePayment">Payment method</label>
               <select id="ePayment" required>
-                <option value="upi">UPI</option>
-                <option value="cash">Cash</option>
-                <option value="card">Credit Card</option>
-                <option value="net_banking">Net Banking</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Credit Card</option>
+                <option value="Net Banking">Net Banking</option>
               </select>
             </div>
             <div>
@@ -393,9 +393,9 @@
     // Input limits (keep these the same as your backend schema)
     const MAX_AMOUNT = 1000000;
 
-    // Values must match the PaymentMethod enum in schemas.py
-    const PAY_LABELS = { cash: "Cash", upi: "UPI", card: "Credit Card", net_banking: "Net Banking" };
-    const payKey = (x) => String(x[F.payment]);   // old rows may hold "Cash"
+    // Values must match the PaymentMethod enum in schemas.py EXACTLY
+    const PAY_LABELS = { "Cash": "Cash", "UPI": "UPI", "Card": "Credit Card", "Net Banking": "Net Banking" };
+    const payKey = (x) => String(x[F.payment]);
     /* ============================================================ */
 
     const $ = (id) => document.getElementById(id);
@@ -619,7 +619,7 @@
       const byCat = {};
       inMonth.forEach((x) => { const c = x[F.category] || "Uncategorised"; byCat[c] = (byCat[c] || 0) + Number(x[F.amount]); });
 
-      const byPay = { upi: 0, cash: 0, card: 0, net_banking: 0 };
+      const byPay = { "UPI": 0, "Cash": 0, "Card": 0, "Net Banking": 0 };
       inMonth.forEach((x) => { const k = payKey(x); if (k in byPay) byPay[k] += Number(x[F.amount]); });
 
       $("stats").innerHTML = `
@@ -689,7 +689,7 @@
       $("eCategory").value = x[F.category] || "";
       $("eDate").value = getDate(x);
       $("eNote").value = x[F.note] || "";
-      $("ePayment").value = PAY_LABELS[payKey(x)] ? payKey(x) : "cash";
+      $("ePayment").value = PAY_LABELS[payKey(x)] ? payKey(x) : "Cash";
       $("formTitle").textContent = "Edit expense"; $("eSubmit").textContent = "Save";
       $("eCancel").classList.remove("hidden");
       window.scrollTo({ top: $("expenseForm").offsetTop - 80, behavior: "smooth" });
