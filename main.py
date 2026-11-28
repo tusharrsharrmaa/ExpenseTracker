@@ -47,6 +47,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "https://expense-tracker-tusharrsharrmaa.vercel.app",
+        "https://expense-tracker-kappa-ten-h4jq4pyrzs.vercel.app",
         "https://expensetracker-sydz.onrender.com",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
