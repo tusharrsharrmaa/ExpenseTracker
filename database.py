@@ -1,4 +1,3 @@
-
 import os
 
 from dotenv import load_dotenv
@@ -21,34 +20,22 @@ if not DATABASE_URL:
         "DATABASE_URL is not set. Check your .env file."
     )
 
-
-# ==========================================
-# SSL CERTIFICATE
-# ==========================================
-CA_PATH = os.getenv(
-    "CA_PATH",
-    os.path.join(BASE_DIR, "ca.pem")
-)
-
-if not os.path.isfile(CA_PATH):
-    raise RuntimeError(
-        f"SSL certificate not found: {CA_PATH}"
+# Some providers give postgres://, SQLAlchemy needs postgresql://
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgres://", "postgresql://", 1
     )
 
 
 # ==========================================
 # DATABASE ENGINE
+# SSL comes from ?sslmode=require in the URL
 # ==========================================
 
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
-    pool_recycle=280,
-    connect_args={
-        "ssl": {
-            "ca": CA_PATH
-        }
-    }
+    pool_recycle=280
 )
 
 
