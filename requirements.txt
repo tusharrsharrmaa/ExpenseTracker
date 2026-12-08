@@ -21,7 +21,8 @@ pyasn1==0.6.4
 pycparser==3.0
 pydantic==2.13.4
 pydantic_core==2.46.4
-PyMySQL==1.2.0
+psycopg2-binary
+numpy==2.5.5
 python-dotenv==1.2.3
 python-jose==3.5.0
 rsa==4.9.1
@@ -32,4 +33,3 @@ typing-inspection==0.4.2
 typing_extensions==4.16.0
 uvicorn==0.52.1
 slowapi==0.1.9
-numpy
