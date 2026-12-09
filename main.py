@@ -110,38 +110,3 @@ def root():
     }
 
 
-# 👇 TEMPORARY ROUTE TO FIX DATABASE 👇
-from sqlalchemy import text
-from database import engine
-
-@app.get("/fix-database", tags=["Fix"])
-def fix_database():
-    try:
-        with engine.connect() as conn:
-            # 1. Remove payment_method column (from our recent change)
-            conn.execute(text("ALTER TABLE expenses DROP COLUMN IF EXISTS payment_method;"))
-            # 2. Add is_deleted column (for the trash feature)
-            conn.execute(text("ALTER TABLE expenses ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE NOT NULL;"))
-            conn.commit()
-        return {"message": "Success! Database updated successfully."}
-    except Exception as e:
-        return {"error": str(e)}
-# 👆 END OF TEMPORARY ROUTE 👆
-
-
-# FRONTEND STATIC FILES
-
-BASE_DIR = Path(__file__).resolve().parent
-
-FRONTEND_DIR = BASE_DIR / "frontend"
-
-if FRONTEND_DIR.is_dir():
-
-    app.mount(
-        "/app",
-        StaticFiles(
-            directory=str(FRONTEND_DIR),
-            html=True
-        ),
-        name="frontend"
-    )
