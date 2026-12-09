@@ -1,3 +1,4 @@
+
 """Safe initial migration for Expense Tracker.
 
 Revision ID: de97fdae0c8a
@@ -6,6 +7,7 @@ Revises:
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import mysql
 
 
 # Revision identifiers
@@ -26,6 +28,12 @@ def upgrade() -> None:
         sa.Column("note", sa.String(255), nullable=True)
     )
 
+    # Initially nullable to support existing records
+    op.add_column(
+        "expenses",
+        sa.Column("payment_method", sa.String(30), nullable=True)
+    )
+
     op.add_column(
         "expenses",
         sa.Column("created_at", sa.DateTime(), nullable=True)
@@ -39,6 +47,14 @@ def upgrade() -> None:
     # ==========================================
     # BACKFILL EXISTING EXPENSE RECORDS
     # ==========================================
+
+    op.execute(
+        sa.text("""
+            UPDATE expenses
+            SET payment_method = 'Cash'
+            WHERE payment_method IS NULL
+        """)
+    )
 
     op.execute(
         sa.text("""
@@ -62,6 +78,12 @@ def upgrade() -> None:
 
     op.alter_column(
         "expenses",
+        existing_type=sa.String(30),
+        nullable=False
+    )
+
+    op.alter_column(
+        "expenses",
         "created_at",
         existing_type=sa.DateTime(),
         nullable=False
@@ -81,7 +103,7 @@ def upgrade() -> None:
     op.alter_column(
         "expenses",
         "amount",
-        existing_type=sa.Float(),
+        existing_type=mysql.FLOAT(),
         type_=sa.Numeric(15, 2),
         existing_nullable=False
     )
@@ -89,7 +111,7 @@ def upgrade() -> None:
     op.alter_column(
         "expenses",
         "category",
-        existing_type=sa.String(100),
+        existing_type=mysql.VARCHAR(100),
         type_=sa.String(50),
         existing_nullable=False
     )
@@ -105,6 +127,7 @@ def upgrade() -> None:
     # UPDATE SESSIONS TABLE
     # ==========================================
 
+    # Your checks confirmed there are no NULL values.
     op.alter_column(
         "sessions",
         "created_at",
@@ -115,7 +138,7 @@ def upgrade() -> None:
     op.alter_column(
         "sessions",
         "is_revoked",
-        existing_type=sa.Boolean(),
+        existing_type=mysql.TINYINT(display_width=1),
         nullable=False
     )
 
@@ -129,7 +152,7 @@ def downgrade() -> None:
     op.alter_column(
         "sessions",
         "is_revoked",
-        existing_type=sa.Boolean(),
+        existing_type=mysql.TINYINT(display_width=1),
         nullable=True
     )
 
@@ -155,7 +178,7 @@ def downgrade() -> None:
         "expenses",
         "category",
         existing_type=sa.String(50),
-        type_=sa.String(100),
+        type_=mysql.VARCHAR(100),
         existing_nullable=False
     )
 
@@ -163,11 +186,12 @@ def downgrade() -> None:
         "expenses",
         "amount",
         existing_type=sa.Numeric(15, 2),
-        type_=sa.Float(),
+        type_=mysql.FLOAT(),
         existing_nullable=False
     )
 
     # Remove columns added by this migration
     op.drop_column("expenses", "updated_at")
     op.drop_column("expenses", "created_at")
+
     op.drop_column("expenses", "note")
