@@ -126,17 +126,3 @@ if FRONTEND_DIR.is_dir():
         ),
         name="frontend"
     )
-from sqlalchemy import text
-from database import engine
-from fastapi import HTTPException
-
-@app.get("/fix-database-now")
-def fix_database():
-    try:
-        with engine.connect() as conn:
-            # This adds the missing column
-            conn.execute(text("ALTER TABLE expenses ADD COLUMN IF NOT EXISTS is_deleted BOOLEAN DEFAULT FALSE NOT NULL;"))
-            conn.commit()
-        return {"message": "Database successfully updated with is_deleted column!"}
-    except Exception as e:
-        return {"error": str(e)}
