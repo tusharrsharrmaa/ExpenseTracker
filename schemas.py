@@ -8,12 +8,6 @@ from pydantic import (
     EmailStr,
     Field
 )
-class PaymentMethod(str, Enum):
-    CASH = "Cash"
-    UPI = "UPI"
-    CARD = "Card"
-    NET_BANKING = "Net Banking"
-
 
 # ==========================================
 # CUSTOM VALIDATORS
@@ -86,7 +80,7 @@ class ExpenseCreate(BaseModel):
     category: Category
 
     expense_date: date | None = None
-    payment_method: PaymentMethod = PaymentMethod.CASH
+   
     
     note: str | None = Field(
         default = None,
@@ -110,7 +104,7 @@ class ExpenseUpdate(BaseModel):
     category: Category | None = None
 
     expense_date: date | None = None
-    payment_method: Optional[PaymentMethod] = None
+
 
     note: str | None = Field(
         default=None,
@@ -131,8 +125,7 @@ class ExpenseOut(BaseModel):
     user_ID: int
     expense_date: date
     note: str | None
-    is_deleted: bool  # <--- ADD THIS (Required for Trash feature)
-    payment_method: PaymentMethod
+    is_deleted: bool  
     created_at: datetime
     updated_at: datetime
 

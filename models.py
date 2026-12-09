@@ -113,12 +113,7 @@ class Expense(Base):
         nullable=True
     )
 
-    # Payment method
-    payment_method = Column(
-        String(30),
-        nullable=False,
-        default="Cash"
-    )
+
     is_deleted = Column(
         Boolean,
         default=False,

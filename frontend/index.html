@@ -314,15 +314,7 @@
               <label class="label" for="amountInput">Amount</label>
               <input id="amountInput" type="number" step="0.01" placeholder="Max 10,00,000">
             </div>
-            <div>
-              <label class="label" for="paymentInput">Payment method</label>
-              <select id="paymentInput">
-                <option value="UPI">UPI</option>
-                <option value="Cash">Cash</option>
-                <option value="Card">Credit Card</option>
-                <option value="Net Banking">Net Banking</option>
-              </select>
-            </div>
+          
             <div>
               <label class="label" for="categoryInput">Category</label>
               <input id="categoryInput" placeholder="e.g. Food" maxlength="50">
@@ -353,7 +345,7 @@
               <th>Date</th>
               <th>Title</th>
               <th>Category</th>
-              <th>Payment</th>
+             
               <th>Note</th>
               <th>Amount</th>
               <th></th>
@@ -381,13 +373,7 @@
       ? "http://127.0.0.1:8000"
       : "https://expense-tracker-api-g65h.onrender.com";
 
-    // The words the backend expects, and how I show them to the user
-    const PAYMENT_LABELS = {
-      "UPI": "UPI",
-      "Cash": "Cash",
-      "Card": "Credit Card",
-      "Net Banking": "Net Banking"
-    };
+    
 
 
     /* ---------- 2. VARIABLES THE PAGE REMEMBERS ---------- */
@@ -717,7 +703,6 @@
         addCell(row, getExpenseDate(expense));
         addCell(row, expense.title);
         addCell(row, expense.category || "—");
-        addCell(row, PAYMENT_LABELS[expense.payment_method] || "—");
         addCell(row, expense.note || "—");
         addCell(row, formatMoney(expense.amount)).className = "amount";
 
@@ -753,31 +738,23 @@
     function drawSummary() {
       const expenses = getMonthExpenses();
 
-      // Add up the total, and the total for each payment method and each category
+      // Add up the total, and the total for each category
       let total = 0;
-      const byPayment = { "UPI": 0, "Cash": 0, "Card": 0, "Net Banking": 0 };
       const byCategory = {};
 
       expenses.forEach(function (expense) {
         const amount = Number(expense.amount);
         total = total + amount;
 
-        if (expense.payment_method in byPayment) {
-          byPayment[expense.payment_method] += amount;
-        }
-
         const category = expense.category || "Uncategorised";
         byCategory[category] = (byCategory[category] || 0) + amount;
       });
 
-      // The boxes at the top: Total, Count, and one box per payment method.
-      // This HTML only contains numbers and fixed labels, never text typed by a user.
+      // The boxes at the top: Total and Count.
       let boxes = "";
       boxes += '<div class="stat-box">Total spent<b>' + formatMoney(total) + "</b></div>";
       boxes += '<div class="stat-box">Expenses<b>' + expenses.length + "</b></div>";
-      for (const key in byPayment) {
-        boxes += '<div class="stat-box">' + PAYMENT_LABELS[key] + "<b>" + formatMoney(byPayment[key]) + "</b></div>";
-      }
+      
       getEl("statsBox").innerHTML = boxes;
 
       // The category bars. Category text comes from the user, so I use textContent here.
@@ -851,8 +828,7 @@
       const data = {
         title: title,
         amount: amount,
-        category: category,
-        payment_method: getEl("paymentInput").value
+        category: category
       };
       if (date) {
         data.expense_date = date;   // only sent when the user picked a date
@@ -884,7 +860,6 @@
       getEl("categoryInput").value = expense.category || "";
       getEl("dateInput").value = getExpenseDate(expense);
       getEl("noteInput").value = expense.note || "";
-      getEl("paymentInput").value = PAYMENT_LABELS[expense.payment_method] ? expense.payment_method : "Cash";
 
       getEl("formTitle").textContent = "Edit expense";
       getEl("saveButton").textContent = "Save";
