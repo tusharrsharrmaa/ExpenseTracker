@@ -5,32 +5,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expense Tracker</title>
+
+  <!-- ============================================================
+       PART 1: CSS = how the page LOOKS (colors, spacing, layout)
+       HTML = what is ON the page (boxes, buttons, text)
+       JavaScript = what the page DOES (click, send data, show data)
+       ============================================================ -->
   <style>
+    /* Colors saved as variables, so I change a color in ONE place */
     :root {
       --bg: #f5f6fa;
-      --card: #fff;
-      --ink: #1f2430;
+      --card: #ffffff;
+      --text: #1f2430;
       --muted: #6b7280;
       --brand: #4f46e5;
       --danger: #dc2626;
-      --ok: #16a34a;
       --line: #e5e7eb;
     }
 
+    /* Makes width/height include padding, so boxes do not overflow */
     * {
       box-sizing: border-box;
     }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, sans-serif;
       background: var(--bg);
-      color: var(--ink);
+      color: var(--text);
     }
 
+    /* Flexbox: puts the title on the left and the user + logout on the right */
     header {
       background: var(--brand);
-      color: #fff;
+      color: white;
       padding: 14px 20px;
       display: flex;
       justify-content: space-between;
@@ -42,18 +50,25 @@
       font-size: 1.2rem;
     }
 
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     main {
       max-width: 900px;
       margin: 24px auto;
       padding: 0 16px;
     }
 
+    /* A white rounded box. Every section of the page is a "card" */
     .card {
       background: var(--card);
       border-radius: 12px;
       padding: 20px;
       margin-bottom: 20px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
 
     h2 {
@@ -75,18 +90,20 @@
       width: 100%;
     }
 
-    input:invalid:not(:placeholder-shown) {
-      border-color: var(--danger);
-    }
-
     button {
       background: var(--brand);
-      color: #fff;
+      color: white;
       border: none;
       cursor: pointer;
     }
 
-    button.ghost {
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Different button styles, chosen by adding a class name */
+    button.outline {
       background: transparent;
       color: var(--brand);
       border: 1px solid var(--brand);
@@ -98,17 +115,19 @@
 
     button.small {
       padding: 5px 10px;
-      font-size: .85rem;
+      font-size: 0.85rem;
     }
 
-    .row {
+    /* CSS Grid: puts the form boxes in columns that fit the screen width.
+       On a phone they stack, on a laptop they sit side by side. */
+    .grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 10px;
       margin-bottom: 10px;
     }
 
-    .actions {
+    .buttons {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
@@ -124,64 +143,27 @@
       text-align: left;
       padding: 10px 8px;
       border-bottom: 1px solid var(--line);
-      font-size: .92rem;
+      font-size: 0.92rem;
     }
 
     th {
       color: var(--muted);
-      font-weight: 600;
     }
 
     .amount {
-      font-variant-numeric: tabular-nums;
       font-weight: 600;
     }
 
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 12px;
-    }
-
-    .stat {
+    .stat-box {
       background: var(--bg);
       border-radius: 10px;
       padding: 14px;
     }
 
-    .stat b {
+    .stat-box b {
       display: block;
       font-size: 1.4rem;
       margin-top: 4px;
-    }
-
-    .msg {
-      padding: 10px 12px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      display: none;
-      font-size: .9rem;
-    }
-
-    .msg.err {
-      display: block;
-      background: #fee2e2;
-      color: #991b1b;
-    }
-
-    .msg.ok {
-      display: block;
-      background: #dcfce7;
-      color: #166534;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: .9rem;
     }
 
     .bar {
@@ -191,122 +173,150 @@
       margin-top: 4px;
     }
 
-    a.link {
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    /* Message box at the top: green for success, red for errors */
+    .message {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+
+    .message.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .message.success {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    /* JavaScript adds this class to hide something, and removes it to show it */
+    .hidden {
+      display: none !important;
+    }
+
+    .link {
       color: var(--brand);
       cursor: pointer;
       text-decoration: underline;
     }
 
-    .pw-wrap {
+    .user-chip {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+    }
+
+    /* The eye button sits INSIDE the password box */
+    .password-wrap {
       position: relative;
     }
 
-    .eye {
+    .password-wrap input {
+      padding-right: 44px;
+    }
+
+    .eye-button {
       position: absolute;
       right: 4px;
       top: 50%;
       transform: translateY(-50%);
       background: none;
-      border: none;
       color: var(--muted);
       padding: 6px 8px;
-      cursor: pointer;
-      font-size: 1.1rem;
-    }
-
-    .hdr-right {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .chip {
-      background: rgba(255, 255, 255, .18);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: .9rem;
-      max-width: 220px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    button:disabled {
-      opacity: .65;
-      cursor: not-allowed;
-    }
-
-    label.lbl {
-      display: block;
-      font-size: .8rem;
-      color: var(--muted);
-      margin-bottom: 4px;
     }
   </style>
 </head>
 
 <body>
 
+  <!-- ============================================================
+       PART 2: HTML = the structure of the page.
+       The "id" on each element is its name, so JavaScript can find it.
+       ============================================================ -->
+
   <header>
     <h1>💸 Expense Tracker</h1>
-    <div class="hdr-right">
-      <span id="userChip" class="chip hidden"></span>
-      <button id="logoutBtn" class="ghost hidden" style="color:#fff;border-color:#fff">Logout</button>
+    <div class="header-right">
+      <span id="userName" class="user-chip hidden"></span>
+      <button id="logoutButton" class="outline hidden" style="color:white; border-color:white">Logout</button>
     </div>
   </header>
 
   <main>
-    <div id="msg" class="msg"></div>
+    <!-- Success and error messages appear here -->
+    <div id="message" class="message"></div>
 
-    <!-- ===== AUTH VIEW ===== -->
-    <section id="authView" class="card">
-      <h2 id="authTitle">Login</h2>
-      <form id="authForm" novalidate>
-        <div class="row">
-          <input id="fullname" placeholder="Name" class="hidden">
-          <input id="name" placeholder="Username" class="hidden">
-          <input id="email" type="email" placeholder="Email" required>
-          <div class="pw-wrap">
-            <input id="password" type="password" placeholder="Password" required style="padding-right:44px">
-            <button type="button" id="eyeBtn" class="eye" aria-label="Show or hide password">👁</button>
+    <!-- LOGIN / REGISTER card (one form, used for both) -->
+    <section id="loginSection" class="card">
+      <h2 id="loginTitle">Login</h2>
+
+      <!-- novalidate = I check the data myself in JavaScript, so my own messages show -->
+      <form id="loginForm" novalidate>
+        <div class="grid">
+          <input id="emailInput" type="email" placeholder="Email">
+          <div class="password-wrap">
+            <input id="passwordInput" type="password" placeholder="Password">
+            <button type="button" id="eyeButton" class="eye-button">👁</button>
           </div>
         </div>
-        <div class="actions">
-          <button type="submit" id="authSubmit">Login</button>
-          <span class="muted"><span id="toggleText">No account?</span> <a class="link"
-              id="toggleLink">Register</a></span>
+
+        <div class="buttons">
+          <button type="submit" id="loginButton">Login</button>
+          <span class="muted">
+            <span id="switchText">No account?</span>
+            <a class="link" id="switchLink">Register</a>
+          </span>
         </div>
       </form>
     </section>
 
-    <!-- ===== APP VIEW ===== -->
-    <div id="appView" class="hidden">
+    <!-- Everything below is shown ONLY after login -->
+    <div id="appSection" class="hidden">
 
+      <!-- Summary card -->
       <section class="card">
         <h2>This month</h2>
-        <div class="row" style="max-width:260px">
-          <input type="month" id="monthPicker">
+        <div class="grid" style="max-width:260px">
+          <input type="month" id="monthInput">
         </div>
-        <div class="stats" id="stats"></div>
-        <div id="catBars" style="margin-top:16px"></div>
+        <div class="grid" id="statsBox"></div>
+        <div id="categoryBars" style="margin-top:16px"></div>
       </section>
 
+      <!-- Add / edit expense card -->
       <section class="card">
         <h2 id="formTitle">Add expense</h2>
         <form id="expenseForm" novalidate>
-          <div class="row">
+          <div class="grid">
             <div>
-              <label class="lbl" for="eTitle">Title</label>
-              <input id="eTitle" placeholder="Title (e.g. Lunch)" required minlength="2" maxlength="100">
+              <label class="label" for="titleInput">Title</label>
+              <input id="titleInput" placeholder="e.g. Lunch" maxlength="100">
             </div>
             <div>
-              <label class="lbl" for="eAmount">Amount</label>
-              <input id="eAmount" type="number" step="0.01" min="0.01" max="1000000"
-                placeholder="Amount (max 10,00,000)" required>
+              <label class="label" for="amountInput">Amount</label>
+              <input id="amountInput" type="number" step="0.01" placeholder="Max 10,00,000">
             </div>
             <div>
-              <label class="lbl" for="ePayment">Payment method</label>
-              <select id="ePayment" required>
+              <label class="label" for="paymentInput">Payment method</label>
+              <select id="paymentInput">
                 <option value="UPI">UPI</option>
                 <option value="Cash">Cash</option>
                 <option value="Card">Credit Card</option>
@@ -314,26 +324,27 @@
               </select>
             </div>
             <div>
-              <label class="lbl" for="eCategory">Category</label>
-              <input id="eCategory" placeholder="Category (e.g. Food)" pattern="[A-Za-z ]+"
-                title="Letters only, no numbers" maxlength="50" required>
+              <label class="label" for="categoryInput">Category</label>
+              <input id="categoryInput" placeholder="e.g. Food" maxlength="50">
             </div>
             <div>
-              <label class="lbl" for="eDate">Date</label>
-              <input id="eDate" type="date">
+              <label class="label" for="dateInput">Date</label>
+              <input id="dateInput" type="date">
             </div>
             <div>
-              <label class="lbl" for="eNote">Note</label>
-              <input id="eNote" placeholder="e.g. online order on Swiggy" maxlength="200">
+              <label class="label" for="noteInput">Note</label>
+              <input id="noteInput" placeholder="Optional" maxlength="200">
             </div>
           </div>
-          <div class="actions">
-            <button type="submit" id="eSubmit">Add</button>
-            <button type="button" class="ghost hidden" id="eCancel">Cancel edit</button>
+
+          <div class="buttons">
+            <button type="submit" id="saveButton">Add</button>
+            <button type="button" class="outline hidden" id="cancelButton">Cancel edit</button>
           </div>
         </form>
       </section>
 
+      <!-- Expenses table card -->
       <section class="card">
         <h2>Expenses</h2>
         <table>
@@ -348,369 +359,579 @@
               <th></th>
             </tr>
           </thead>
-          <tbody id="rows"></tbody>
+          <!-- JavaScript fills the rows in here -->
+          <tbody id="tableBody"></tbody>
         </table>
-        <p id="empty" class="muted hidden">No expenses for this month. Pick another month or add one above.</p>
+        <p id="emptyText" class="muted hidden">No expenses for this month.</p>
       </section>
     </div>
   </main>
 
   <script>
     /* ============================================================
-       CONFIG — change these to match YOUR API.
+       PART 3: JavaScript = what the page DOES
        ============================================================ */
 
-    // Local testing uses your own backend; anywhere else uses Render.
+
+    /* ---------- 1. SETTINGS ---------- */
+
+    // If the page runs on my laptop, talk to my laptop's backend.
+    // Anywhere else (the real website), talk to the backend on Render.
     const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
       ? "http://127.0.0.1:8000"
       : "https://expense-tracker-api-g65h.onrender.com";
 
-    const ROUTES = {
-      register: { method: "POST", path: "/users/" },
-      login: { method: "POST", path: "/auth/login" },
-      logout: { method: "POST", path: "/auth/logout" },
-      me: { method: "GET", path: "/auth/me" },
-      list: { method: "GET", path: "/expenses" },
-      create: { method: "POST", path: "/expenses" },
-      update: (id) => ({ method: "PUT", path: `/expenses/${id}` }),
-      remove: (id) => ({ method: "DELETE", path: `/expenses/${id}` }),
-      summary: { method: "GET", path: "/expenses/summary" }
+    // The words the backend expects, and how I show them to the user
+    const PAYMENT_LABELS = {
+      "UPI": "UPI",
+      "Cash": "Cash",
+      "Card": "Credit Card",
+      "Net Banking": "Net Banking"
     };
 
-    // Field names your expense JSON uses. They must match your backend schema
-    // EXACTLY, including lowercase. If your schema calls the note "msg" or
-    // "description", change only the word on the "note:" line.
-    const F = {
-      id: "id",
-      title: "title",
-      amount: "amount",
-      payment: "payment_method",
-      category: "category",
-      date: "expense_date",
-      note: "note"
-    };
 
-    // Input limits (keep these the same as your backend schema)
-    const MAX_AMOUNT = 1000000;
+    /* ---------- 2. VARIABLES THE PAGE REMEMBERS ---------- */
 
-    // Values must match the PaymentMethod enum in schemas.py EXACTLY
-    const PAY_LABELS = { "Cash": "Cash", "UPI": "UPI", "Card": "Credit Card", "Net Banking": "Net Banking" };
-    const payKey = (x) => String(x[F.payment]);
-    /* ============================================================ */
-
-    const $ = (id) => document.getElementById(id);
+    // The login token. localStorage keeps it even after the browser is closed.
     let token = localStorage.getItem("token");
-    let registerMode = false;
-    let editingId = null;
-    let expenses = [];
 
-    /* ---------- helpers ---------- */
-    function show(text, type = "err") {
-      const m = $("msg"); m.textContent = text; m.className = "msg " + type;
-      if (type === "ok") setTimeout(() => (m.className = "msg"), 2500);
-    }
-    function clearMsg() { $("msg").className = "msg"; }
+    let isRegisterMode = false;  // false = Login form, true = Register form
+    let editingId = null;        // null = adding new, a number = editing that expense
+    let allExpenses = [];        // all expenses from the backend
 
-    /* ---------- friendly error messages ---------- */
-    const FIELD_LABELS = {
-      email: "Email", password: "Password", username: "Username", name: "Name",
-      title: "Title", amount: "Amount", category: "Category",
-      expense_date: "Date", note: "Note", payment_method: "Payment method"
-    };
 
-    function cleanMsg(m) {
-      return String(m || "").replace(/^Value error,\s*/i, "").replace(/^./, (c) => c.toUpperCase());
+    /* ---------- 3. SMALL HELPER FUNCTIONS ---------- */
+
+    // Shortcut: find an element on the page by its id
+    function getEl(id) {
+      return document.getElementById(id);
     }
 
-    function friendlyError(status, detail) {
+    // Show a message at the top. type = "error" or "success"
+    function showMessage(text, type) {
+      const box = getEl("message");
+      box.textContent = text;   // textContent is safe: it shows text, never runs code
+      box.className = "message " + type;
+
+      // Success messages disappear by themselves after 2.5 seconds
+      if (type === "success") {
+        setTimeout(function () {
+          box.className = "message";
+        }, 2500);
+      }
+    }
+
+    function clearMessage() {
+      getEl("message").className = "message";
+    }
+
+    // 1500 -> "₹1,500.00" (Indian number style)
+    function formatMoney(number) {
+      return "₹" + Number(number).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Get "2026-12-08" from an expense (the backend may send extra time text)
+    function getExpenseDate(expense) {
+      return (expense.expense_date || "").slice(0, 10);
+    }
+
+
+    /* ---------- 4. TALKING TO THE BACKEND ---------- */
+
+    // The backend sends errors in different shapes. This turns them into one friendly sentence.
+    function makeErrorText(status, detail) {
+      // 422 = FastAPI sends a LIST of problems with my data
       if (Array.isArray(detail)) {
-        return detail.map((d) => {
-          const field = FIELD_LABELS[d.loc && d.loc[d.loc.length - 1]];
-          const msg = cleanMsg(d.msg);
-          return field ? `${field}: ${msg}` : msg;
+        return detail.map(function (problem) {
+          const field = problem.loc[problem.loc.length - 1];
+          const text = problem.msg.replace(/^Value error,\s*/i, "");
+          return field + ": " + text;
         }).join(" • ");
       }
-      if (typeof detail === "string" && detail && status < 500) return cleanMsg(detail);
-      if (status === 404) return "We couldn't find what you were looking for.";
-      if (status === 429) return "Too many attempts. Please wait a moment and try again.";
-      if (status >= 500) return "Something went wrong on our side. Please try again in a moment.";
+      // Normal error with a text message (for example "Expense not found")
+      if (typeof detail === "string" && status < 500) {
+        return detail;
+      }
+      if (status === 429) {
+        return "Too many attempts. Please wait a moment and try again.";
+      }
+      if (status >= 500) {
+        return "Something went wrong on our side. Please try again.";
+      }
       return "Something went wrong. Please try again.";
     }
 
-    async function api(route, { body, form, query } = {}) {
+    // ONE function that every request goes through.
+    // method = "GET", "POST", "PUT" or "DELETE"
+    // path   = the backend address part, like "/expenses"
+    // body   = the data to send (optional)
+    async function callApi(method, path, body) {
+
+      // Headers = extra information sent with the request
       const headers = {};
-      if (token) headers["Authorization"] = "Bearer " + token;
-      let payload;
-      if (form) { headers["Content-Type"] = "application/x-www-form-urlencoded"; payload = new URLSearchParams(form); }
-      else if (body) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
-      const qs = query ? "?" + new URLSearchParams(query) : "";
-
-      let res;
-      try {
-        res = await fetch(API_BASE + route.path + qs, { method: route.method, headers, body: payload });
-      } catch {
-        throw new Error("Can't reach the server. Check your internet connection and try again. If the server was idle, give it a few seconds to wake up.");
+      if (token) {
+        headers["Authorization"] = "Bearer " + token;   // proves who I am
+      }
+      if (body) {
+        headers["Content-Type"] = "application/json";   // "I am sending JSON"
       }
 
-      if (res.status === 401 && token) { doLocalLogout(); throw new Error("Your session has expired. Please log in again."); }
-      if (!res.ok) {
+      let response;
+      try {
+        // fetch = the browser's built-in way to call a backend
+        response = await fetch(API_BASE + path, {
+          method: method,
+          headers: headers,
+          body: body ? JSON.stringify(body) : undefined   // object -> JSON text
+        });
+      } catch (error) {
+        // fetch only fails like this when the server cannot be reached at all
+        throw new Error("Can't reach the server. If it was idle, wait a few seconds and try again.");
+      }
+
+      // 401 = the token is old or fake, so log the user out
+      if (response.status === 401 && token) {
+        logoutOnThisDevice();
+        throw new Error("Your session has expired. Please log in again.");
+      }
+
+      // Any other bad status (400, 404, 422, 500...)
+      if (!response.ok) {
         let detail = null;
-        try { detail = (await res.json()).detail; } catch { }
-        throw new Error(friendlyError(res.status, detail));
+        try {
+          const errorData = await response.json();
+          detail = errorData.detail;
+        } catch (e) {
+          // the error had no JSON, that is fine
+        }
+        throw new Error(makeErrorText(response.status, detail));
       }
-      return res.status === 204 ? null : res.json().catch(() => null);
-    }
 
-    /* ---------- show / hide password ---------- */
-    $("eyeBtn").onclick = () => {
-      const p = $("password");
-      const hidden = p.type === "password";
-      p.type = hidden ? "text" : "password";
-      $("eyeBtn").textContent = hidden ? "🙈" : "👁";
-    };
-
-    /* ---------- auth ---------- */
-    function renderAuthMode() {
-      $("authTitle").textContent = registerMode ? "Register" : "Login";
-      $("authSubmit").textContent = registerMode ? "Create account" : "Login";
-      $("toggleText").textContent = registerMode ? "Have an account?" : "No account?";
-      $("toggleLink").textContent = registerMode ? "Login" : "Register";
-      $("name").classList.toggle("hidden", !registerMode);
-      $("fullname").classList.toggle("hidden", !registerMode);
-    }
-    $("toggleLink").onclick = () => { registerMode = !registerMode; renderAuthMode(); clearMsg(); };
-
-    const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-    function fail(msg, fieldId) {
-      show(msg);
-      if (fieldId) $(fieldId).focus();
-    }
-
-    $("authForm").onsubmit = async (e) => {
-      e.preventDefault(); clearMsg();
-      const email = $("email").value.trim(), password = $("password").value;
-      const fullname = $("fullname").value.trim(), username = $("name").value.trim();
-
-      if (registerMode) {
-        if (!/^[A-Za-z][A-Za-z .'-]{1,49}$/.test(fullname))
-          return fail("Please enter your name (letters only, at least 2 characters).", "fullname");
-        if (!/^[A-Za-z0-9_]{3,20}$/.test(username))
-          return fail("Username must be 3 to 20 characters: letters, numbers or underscore only.", "name");
+      // 204 = success with nothing to send back (used by delete)
+      if (response.status === 204) {
+        return null;
       }
-      if (!email) return fail("Please enter your email address.", "email");
-      if (!EMAIL_RE.test(email)) return fail("That doesn't look like a valid email address.", "email");
-      if (!password) return fail("Please enter your password.", "password");
-      if (registerMode && password.length < 8) return fail("Password must be at least 8 characters.", "password");
+      return response.json();   // JSON text -> JavaScript object
+    }
 
-      const btn = $("authSubmit");
-      btn.disabled = true;
-      btn.textContent = registerMode ? "Creating account…" : "Logging in…";
+
+    /* ---------- 5. LOGIN AND REGISTER ---------- */
+
+    // Show the right words for Login mode or Register mode
+    function updateLoginScreen() {
+      getEl("loginTitle").textContent = isRegisterMode ? "Register" : "Login";
+      getEl("loginButton").textContent = isRegisterMode ? "Create account" : "Login";
+      getEl("switchText").textContent = isRegisterMode ? "Have an account?" : "No account?";
+      getEl("switchLink").textContent = isRegisterMode ? "Login" : "Register";
+    }
+
+    // Clicking "Register" / "Login" link switches the mode
+    getEl("switchLink").addEventListener("click", function () {
+      isRegisterMode = !isRegisterMode;
+      updateLoginScreen();
+      clearMessage();
+    });
+
+    // Eye button: show or hide the password
+    getEl("eyeButton").addEventListener("click", function () {
+      const box = getEl("passwordInput");
+      if (box.type === "password") {
+        box.type = "text";
+        getEl("eyeButton").textContent = "🙈";
+      } else {
+        box.type = "password";
+        getEl("eyeButton").textContent = "👁";
+      }
+    });
+
+    // Runs when the user presses the Login / Create account button
+    getEl("loginForm").addEventListener("submit", async function (event) {
+      event.preventDefault();   // stop the browser from reloading the page
+      clearMessage();
+
+      const email = getEl("emailInput").value.trim();
+      const password = getEl("passwordInput").value;
+
+      // Check the data BEFORE sending it (the backend checks again, for safety)
+      if (!email) {
+        return showMessage("Please enter your email address.", "error");
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        return showMessage("That doesn't look like a valid email address.", "error");
+      }
+      if (!password) {
+        return showMessage("Please enter your password.", "error");
+      }
+      if (isRegisterMode && password.length < 8) {
+        return showMessage("Password must be at least 8 characters.", "error");
+      }
+
+      // Disable the button so the user cannot click twice
+      const button = getEl("loginButton");
+      button.disabled = true;
+      button.textContent = isRegisterMode ? "Creating account…" : "Logging in…";
+
       try {
-        if (registerMode) {
-          await api(ROUTES.register, { body: { name: fullname, username, email, password } });
-          show("Account created. Please log in.", "ok");
-          registerMode = false; renderAuthMode();
+        if (isRegisterMode) {
+          // REGISTER: send email and password
+          await callApi("POST", "/users/", { email: email, password: password });
+          showMessage("Account created. Please log in.", "success");
+          isRegisterMode = false;
           return;
         }
-        token = null;   // make sure an old token is not sent with a fresh login
-        const data = await api(ROUTES.login, { body: { email, password } });
+
+        // LOGIN: send email and password, get a token back
+        token = null;   // forget any old token first
+        const data = await callApi("POST", "/auth/login", { email: email, password: password });
+
         if (!data || !data.access_token) {
-          throw new Error("Login did not work. Please try again in a moment.");
+          throw new Error("Login did not work. Please try again.");
         }
+
         token = data.access_token;
         localStorage.setItem("token", token);
-        localStorage.setItem("userLabel", email);   // fallback label until the username loads
-        $("password").value = "";
-        enterApp();
-      } catch (err) { show(err.message); }
-      finally { btn.disabled = false; renderAuthMode(); }
-    };
+        localStorage.setItem("userLabel", email);   // shown in the header until the real email loads
+        getEl("passwordInput").value = "";
+        showAppScreen();
 
-    function doLocalLogout() {
+      } catch (error) {
+        showMessage(error.message, "error");
+      } finally {
+        // finally = runs whether it worked or failed
+        button.disabled = false;
+        updateLoginScreen();
+      }
+    });
+
+    // Logout only on this device: forget the token and show the login card
+    function logoutOnThisDevice() {
       token = null;
       localStorage.removeItem("token");
       localStorage.removeItem("userLabel");
-      $("authView").classList.remove("hidden");
-      $("appView").classList.add("hidden");
-      $("logoutBtn").classList.add("hidden");
-      $("userChip").classList.add("hidden");
+      getEl("loginSection").classList.remove("hidden");
+      getEl("appSection").classList.add("hidden");
+      getEl("logoutButton").classList.add("hidden");
+      getEl("userName").classList.add("hidden");
     }
 
-    /* Shows the logged-in username in the header */
-    async function loadMe() {
+    // Logout button: tell the backend first (so it cancels the token), then forget it here
+    getEl("logoutButton").addEventListener("click", async function () {
+      try {
+        await callApi("POST", "/auth/logout");
+      } catch (error) {
+        // even if this fails, still log out on this device
+      }
+      logoutOnThisDevice();
+    });
+
+    // Ask the backend who I am, and show the email in the header
+    async function loadUserName() {
       let label = localStorage.getItem("userLabel");
       try {
-        const me = await api(ROUTES.me);
+        const me = await callApi("GET", "/auth/me");
         if (me) {
-          label = me.username || me.name || me.email || label;
-          if (label) localStorage.setItem("userLabel", label);
+          label = me.email || label;
+          localStorage.setItem("userLabel", label);
         }
-      } catch { }
-      if (!token) return;   // logged out while loading
-      if (label) {
-        $("userChip").textContent = "👤 " + label;
-        $("userChip").classList.remove("hidden");
+      } catch (error) {
+        // not important, keep the saved label
+      }
+      if (token && label) {
+        getEl("userName").textContent = "👤 " + label;
+        getEl("userName").classList.remove("hidden");
       }
     }
-    $("logoutBtn").onclick = async () => {
-      try { await api(ROUTES.logout); } catch { }
-      doLocalLogout();
-    };
 
-    /* ---------- app ---------- */
-    function enterApp() {
-      $("authView").classList.add("hidden");
-      $("appView").classList.remove("hidden");
-      $("logoutBtn").classList.remove("hidden");
-      const now = new Date();
-      if (!$("monthPicker").value)
-        $("monthPicker").value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      loadMe();
-      loadAll();
+
+    /* ---------- 6. THE LOGGED-IN SCREEN ---------- */
+
+    function showAppScreen() {
+      getEl("loginSection").classList.add("hidden");
+      getEl("appSection").classList.remove("hidden");
+      getEl("logoutButton").classList.remove("hidden");
+
+      // Set the month picker to the current month, like "2026-12"
+      if (!getEl("monthInput").value) {
+        const now = new Date();
+        const month = String(now.getMonth() + 1).padStart(2, "0");
+        getEl("monthInput").value = now.getFullYear() + "-" + month;
+      }
+
+      loadUserName();
+      loadExpenses();
     }
 
-    async function loadAll() {
+    // Get all my expenses from the backend, then draw the table and the summary
+    async function loadExpenses() {
       try {
-        expenses = (await api(ROUTES.list)) || [];
-        renderTable();
-        loadSummary();
-      } catch (err) { show(err.message); }
-    }
-
-    function fmt(n) { return "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-
-    function getDate(x) {
-      let v = x[F.date];
-      if (!v) { const k = Object.keys(x).find((k) => /date|created|time/i.test(k)); if (k) v = x[k]; }
-      return (v || "").toString().slice(0, 10);
-    }
-
-    function selectedMonthExpenses() {
-      const m = $("monthPicker").value;                 // e.g. "2026-11", or "" if cleared
-      return m ? expenses.filter((x) => getDate(x).startsWith(m)) : expenses;
-    }
-
-    function renderTable() {
-      const list = selectedMonthExpenses();
-      const tbody = $("rows"); tbody.innerHTML = "";
-      $("empty").classList.toggle("hidden", list.length > 0);
-      for (const x of list) {
-        const tr = document.createElement("tr");
-        const cells = [getDate(x), x[F.title], x[F.category] || "—", PAY_LABELS[payKey(x)] || "—", x[F.note] || "—"];
-        cells.forEach((v) => { const td = document.createElement("td"); td.textContent = v; tr.appendChild(td); });
-
-        const amt = document.createElement("td"); amt.className = "amount"; amt.textContent = fmt(x[F.amount]); tr.appendChild(amt);
-
-        const act = document.createElement("td"); act.className = "actions";
-        const ed = document.createElement("button"); ed.className = "small ghost"; ed.textContent = "Edit";
-        ed.onclick = () => startEdit(x);
-        const del = document.createElement("button"); del.className = "small danger"; del.textContent = "Delete";
-        del.onclick = () => deleteExpense(x[F.id]);
-        act.append(ed, del); tr.appendChild(act);
-        tbody.appendChild(tr);
+        allExpenses = (await callApi("GET", "/expenses")) || [];
+        drawTable();
+        drawSummary();
+      } catch (error) {
+        showMessage(error.message, "error");
       }
     }
 
-    function loadSummary() {
-      const inMonth = selectedMonthExpenses();
-      const total = inMonth.reduce((s, x) => s + Number(x[F.amount]), 0);
-
-      const byCat = {};
-      inMonth.forEach((x) => { const c = x[F.category] || "Uncategorised"; byCat[c] = (byCat[c] || 0) + Number(x[F.amount]); });
-
-      const byPay = { "UPI": 0, "Cash": 0, "Card": 0, "Net Banking": 0 };
-      inMonth.forEach((x) => { const k = payKey(x); if (k in byPay) byPay[k] += Number(x[F.amount]); });
-
-      $("stats").innerHTML = `
-    <div class="stat">Total spent<b>${fmt(total)}</b></div>
-    <div class="stat">Expenses<b>${inMonth.length}</b></div>
-    ${Object.entries(byPay).map(([k, v]) => `<div class="stat">${PAY_LABELS[k]}<b>${fmt(v)}</b></div>`).join("")}
-    `;
-
-      const bars = $("catBars"); bars.innerHTML = "";
-      Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([cat, sum]) => {
-        const div = document.createElement("div"); div.style.marginBottom = "10px";
-        const label = document.createElement("div"); label.className = "muted";
-        label.textContent = `${cat} — ${fmt(sum)}`;
-        const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = (total ? (sum / total) * 100 : 0) + "%";
-        div.append(label, bar); bars.appendChild(div);
+    // Keep only the expenses of the month picked in the month box
+    function getMonthExpenses() {
+      const month = getEl("monthInput").value;   // like "2026-12"
+      if (!month) {
+        return allExpenses;
+      }
+      return allExpenses.filter(function (expense) {
+        return getExpenseDate(expense).startsWith(month);
       });
     }
-    $("monthPicker").onchange = () => { renderTable(); loadSummary(); };
 
-    /* ---------- create / edit / delete (with validation) ---------- */
-    $("expenseForm").onsubmit = async (e) => {
-      e.preventDefault(); clearMsg();
+    // When the month changes, draw everything again
+    getEl("monthInput").addEventListener("change", function () {
+      drawTable();
+      drawSummary();
+    });
 
-      const title = $("eTitle").value.trim();
-      const amountText = $("eAmount").value.trim();
+
+    /* ---------- 7. DRAWING THE TABLE ---------- */
+
+    // Make one <td> cell with some text and add it to a row
+    function addCell(row, text) {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function drawTable() {
+      const expenses = getMonthExpenses();
+      const body = getEl("tableBody");
+      body.innerHTML = "";   // clear the old rows first
+
+      getEl("emptyText").classList.toggle("hidden", expenses.length > 0);
+
+      // Make one table row for each expense
+      expenses.forEach(function (expense) {
+        const row = document.createElement("tr");
+
+        addCell(row, getExpenseDate(expense));
+        addCell(row, expense.title);
+        addCell(row, expense.category || "—");
+        addCell(row, PAYMENT_LABELS[expense.payment_method] || "—");
+        addCell(row, expense.note || "—");
+        addCell(row, formatMoney(expense.amount)).className = "amount";
+
+        // Edit and Delete buttons for this row
+        const buttonCell = document.createElement("td");
+        buttonCell.className = "buttons";
+
+        const editButton = document.createElement("button");
+        editButton.className = "small outline";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", function () {
+          startEditing(expense);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "small danger";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", function () {
+          deleteExpense(expense.id);
+        });
+
+        buttonCell.appendChild(editButton);
+        buttonCell.appendChild(deleteButton);
+        row.appendChild(buttonCell);
+
+        body.appendChild(row);
+      });
+    }
+
+
+    /* ---------- 8. DRAWING THE SUMMARY ---------- */
+
+    function drawSummary() {
+      const expenses = getMonthExpenses();
+
+      // Add up the total, and the total for each payment method and each category
+      let total = 0;
+      const byPayment = { "UPI": 0, "Cash": 0, "Card": 0, "Net Banking": 0 };
+      const byCategory = {};
+
+      expenses.forEach(function (expense) {
+        const amount = Number(expense.amount);
+        total = total + amount;
+
+        if (expense.payment_method in byPayment) {
+          byPayment[expense.payment_method] += amount;
+        }
+
+        const category = expense.category || "Uncategorised";
+        byCategory[category] = (byCategory[category] || 0) + amount;
+      });
+
+      // The boxes at the top: Total, Count, and one box per payment method.
+      // This HTML only contains numbers and fixed labels, never text typed by a user.
+      let boxes = "";
+      boxes += '<div class="stat-box">Total spent<b>' + formatMoney(total) + "</b></div>";
+      boxes += '<div class="stat-box">Expenses<b>' + expenses.length + "</b></div>";
+      for (const key in byPayment) {
+        boxes += '<div class="stat-box">' + PAYMENT_LABELS[key] + "<b>" + formatMoney(byPayment[key]) + "</b></div>";
+      }
+      getEl("statsBox").innerHTML = boxes;
+
+      // The category bars. Category text comes from the user, so I use textContent here.
+      const barsBox = getEl("categoryBars");
+      barsBox.innerHTML = "";
+
+      // Sort categories from the biggest spending to the smallest
+      const sorted = Object.entries(byCategory).sort(function (a, b) {
+        return b[1] - a[1];
+      });
+
+      sorted.forEach(function (item) {
+        const category = item[0];
+        const sum = item[1];
+
+        const label = document.createElement("div");
+        label.className = "muted";
+        label.textContent = category + " — " + formatMoney(sum);
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.width = (total ? (sum / total) * 100 : 0) + "%";   // bar width = share of total
+
+        const wrapper = document.createElement("div");
+        wrapper.style.marginBottom = "10px";
+        wrapper.appendChild(label);
+        wrapper.appendChild(bar);
+        barsBox.appendChild(wrapper);
+      });
+    }
+
+
+    /* ---------- 9. ADD, EDIT AND DELETE AN EXPENSE ---------- */
+
+    // Runs when the user presses Add (or Save, when editing)
+    getEl("expenseForm").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      clearMessage();
+
+      const title = getEl("titleInput").value.trim();
+      const amountText = getEl("amountInput").value.trim();
       const amount = parseFloat(amountText);
-      const category = $("eCategory").value.trim();
-      const expenseDate = $("eDate").value;          // "YYYY-MM-DD" or ""
-      const note = $("eNote").value.trim();
+      const category = getEl("categoryInput").value.trim();
+      const date = getEl("dateInput").value;   // "2026-12-08", or "" if empty
+      const note = getEl("noteInput").value.trim();
 
-      if (title.length < 2 || title.length > 100)
-        return show("Title must be 2 to 100 characters.");
-      if (!Number.isFinite(amount) || amount <= 0)
-        return show("Amount must be greater than 0.");
-      if (amount > MAX_AMOUNT)
-        return show("Amount cannot be more than ₹10,00,000.");
-      if (!/^\d+(\.\d{1,2})?$/.test(amountText))
-        return show("Amount can have at most 2 decimal places.");
-      if (!category)
-        return show("Category is required.");
-      if (!/^[A-Za-z ]{1,50}$/.test(category))
-        return show("Category must be letters only (no numbers or symbols).");
-      if (note.length > 200)
-        return show("Note can be at most 200 characters.");
+      // Check the data BEFORE sending it
+      if (title.length < 2 || title.length > 100) {
+        return showMessage("Title must be 2 to 100 characters.", "error");
+      }
+      if (!Number.isFinite(amount) || amount <= 0) {
+        return showMessage("Amount must be greater than 0.", "error");
+      }
+      if (amount > 1000000) {
+        return showMessage("Amount cannot be more than ₹10,00,000.", "error");
+      }
+      if (!/^\d+(\.\d{1,2})?$/.test(amountText)) {
+        return showMessage("Amount can have at most 2 decimal places.", "error");
+      }
+      if (!category) {
+        return showMessage("Category is required.", "error");
+      }
+      if (!/^[A-Za-z ]{1,50}$/.test(category)) {
+        return showMessage("Category must be letters only (no numbers or symbols).", "error");
+      }
+      if (note.length > 200) {
+        return showMessage("Note can be at most 200 characters.", "error");
+      }
 
-      const body = {
-        [F.title]: title,
-        [F.amount]: amount,
-        [F.category]: category,
-        [F.payment]: $("ePayment").value
+      // The data to send. The names on the left must match the backend schema exactly.
+      const data = {
+        title: title,
+        amount: amount,
+        category: category,
+        payment_method: getEl("paymentInput").value
       };
-      if (expenseDate) body[F.date] = expenseDate;   // only sent when chosen
-      if (note) body[F.note] = note;                 // only sent when typed
+      if (date) {
+        data.expense_date = date;   // only sent when the user picked a date
+      }
+      if (note) {
+        data.note = note;           // only sent when the user typed a note
+      }
 
       try {
-        if (editingId !== null) await api(ROUTES.update(editingId), { body });
-        else await api(ROUTES.create, { body });
-        show(editingId !== null ? "Expense updated." : "Expense added.", "ok");
-        resetForm(); loadAll();
-      } catch (err) { show(err.message); }
-    };
+        if (editingId !== null) {
+          await callApi("PUT", "/expenses/" + editingId, data);   // PUT = update
+          showMessage("Expense updated.", "success");
+        } else {
+          await callApi("POST", "/expenses", data);               // POST = create
+          showMessage("Expense added.", "success");
+        }
+        resetExpenseForm();
+        loadExpenses();   // get the fresh list from the backend
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
+    });
 
-    function startEdit(x) {
-      editingId = x[F.id];
-      $("eTitle").value = x[F.title];
-      $("eAmount").value = x[F.amount];
-      $("eCategory").value = x[F.category] || "";
-      $("eDate").value = getDate(x);
-      $("eNote").value = x[F.note] || "";
-      $("ePayment").value = PAY_LABELS[payKey(x)] ? payKey(x) : "Cash";
-      $("formTitle").textContent = "Edit expense"; $("eSubmit").textContent = "Save";
-      $("eCancel").classList.remove("hidden");
-      window.scrollTo({ top: $("expenseForm").offsetTop - 80, behavior: "smooth" });
-    }
-    function resetForm() {
-      editingId = null; $("expenseForm").reset();
-      $("formTitle").textContent = "Add expense"; $("eSubmit").textContent = "Add";
-      $("eCancel").classList.add("hidden");
-    }
-    $("eCancel").onclick = resetForm;
+    // Edit button: copy the expense into the form and switch to "edit mode"
+    function startEditing(expense) {
+      editingId = expense.id;
+      getEl("titleInput").value = expense.title;
+      getEl("amountInput").value = expense.amount;
+      getEl("categoryInput").value = expense.category || "";
+      getEl("dateInput").value = getExpenseDate(expense);
+      getEl("noteInput").value = expense.note || "";
+      getEl("paymentInput").value = PAYMENT_LABELS[expense.payment_method] ? expense.payment_method : "Cash";
 
+      getEl("formTitle").textContent = "Edit expense";
+      getEl("saveButton").textContent = "Save";
+      getEl("cancelButton").classList.remove("hidden");
+
+      // Scroll up so the user sees the form
+      window.scrollTo({ top: getEl("expenseForm").offsetTop - 80, behavior: "smooth" });
+    }
+
+    // Go back to "add mode" with an empty form
+    function resetExpenseForm() {
+      editingId = null;
+      getEl("expenseForm").reset();
+      getEl("formTitle").textContent = "Add expense";
+      getEl("saveButton").textContent = "Add";
+      getEl("cancelButton").classList.add("hidden");
+    }
+
+    getEl("cancelButton").addEventListener("click", resetExpenseForm);
+
+    // Delete button: ask first, then tell the backend
     async function deleteExpense(id) {
-      if (!confirm("Delete this expense?")) return;
-      try { await api(ROUTES.remove(id)); show("Deleted.", "ok"); loadAll(); }
-      catch (err) { show(err.message); }
+      if (!confirm("Delete this expense?")) {
+        return;
+      }
+      try {
+        await callApi("DELETE", "/expenses/" + id);
+        showMessage("Deleted.", "success");
+        loadExpenses();
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
     }
 
-    /* ---------- boot ---------- */
-    fetch(API_BASE + "/").catch(() => { });
-    renderAuthMode();
-    if (token) enterApp();
+
+    /* ---------- 10. START THE PAGE ---------- */
+
+    // Render's free server sleeps when unused. This quick call wakes it up
+    // while the user is still typing, so the first real request is faster.
+    fetch(API_BASE + "/").catch(function () { });
+
+    updateLoginScreen();
+
+    // If a token was saved from last time, go straight to the app
+    if (token) {
+      showAppScreen();
+    }
   </script>
 </body>
 

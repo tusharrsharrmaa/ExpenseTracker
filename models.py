@@ -44,13 +44,7 @@ class User(Base):
         index=True
     )
 
-    username = Column(
-        String(30),
-        unique=True,
-        nullable=False,
-        index=True
-    )
-
+   
     password_hash = Column(
         String(500),
         nullable=False
@@ -87,7 +81,7 @@ class Expense(Base):
 
     title = Column(
         String(100),
-        nullable=True
+        nullable= False
     )
 
     amount = Column(
@@ -124,6 +118,11 @@ class Expense(Base):
         String(30),
         nullable=False,
         default="Cash"
+    )
+    is_deleted = Column(
+        Boolean,
+        default=False,
+        nullable=False
     )
 
     # Expense creation timestamp

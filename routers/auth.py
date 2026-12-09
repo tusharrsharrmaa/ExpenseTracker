@@ -14,7 +14,7 @@ from session import get_db
 
 from models import User, UserSession
 
-from schemas import LoginRequest, Token
+from schemas import LoginRequest, Token ,UserOut
 
 from security import (
     verify_password,
@@ -292,3 +292,16 @@ def get_current_user(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Database error during authentication"
         )
+# ==========================================
+# 4. GET MY PROFILE
+# GET /auth/me
+# ==========================================
+
+@router.get(
+    "/me",
+    response_model=UserOut
+)
+def get_me(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user

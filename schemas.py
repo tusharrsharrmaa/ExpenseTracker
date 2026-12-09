@@ -65,16 +65,6 @@ Password = Annotated[
     Field(min_length=4, max_length=72)
 ]
 
-Username = Annotated[
-    str,
-    Field(
-        min_length=3,
-        max_length=30,
-        pattern=r"^[a-zA-Z0-9_]+$"
-    ),
-    AfterValidator(lambda v: v.strip().lower())
-]
-
 
 # ==========================================
 # EXPENSE SCHEMAS
@@ -140,11 +130,11 @@ class ExpenseOut(BaseModel):
     category: str
     user_ID: int
     expense_date: date
-    payment_method: str
     note: str | None
+    is_deleted: bool  # <--- ADD THIS (Required for Trash feature)
+    payment_method: PaymentMethod
     created_at: datetime
     updated_at: datetime
-    payment_method: PaymentMethod
 
 # ==========================================
 # USER SCHEMAS
@@ -161,7 +151,6 @@ class UserCreate(BaseModel):
         max_length=100
     )
 
-    username: Username
 
     email: Email
 
@@ -193,7 +182,6 @@ class UserOut(BaseModel):
 
     id: int
     name: str
-    username: str
     email: str
 
 

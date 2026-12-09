@@ -59,7 +59,6 @@ function showAuth() {
 function showApp(user) {
   authView.classList.add("hidden");
   appView.classList.remove("hidden");
-  userNameEl.textContent = user.name || "there";
 }
 
 function fillMonthSelects() {

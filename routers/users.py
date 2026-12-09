@@ -1,4 +1,3 @@
-
 from fastapi import (
     APIRouter,
     Depends,
@@ -51,19 +50,6 @@ def create_user(
 
     try:
 
-        # Check username
-        existing_username = (
-            db.query(User)
-            .filter(User.username == user.username)
-            .first()
-        )
-
-        if existing_username:
-            raise HTTPException(
-                status_code=400,
-                detail="Username already taken"
-            )
-
         # Check email
         existing_email = (
             db.query(User)
@@ -80,7 +66,6 @@ def create_user(
         # Create new user
         new_user = User(
             name=user.name,
-            username=user.username,
             email=user.email,
             password_hash=hash_password(user.password)
         )
@@ -102,7 +87,7 @@ def create_user(
 
         raise HTTPException(
             status_code=400,
-            detail="Username or email already exists"
+            detail="Email already exists"
         )
 
     except SQLAlchemyError:
