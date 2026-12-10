@@ -301,6 +301,14 @@
         <div id="categoryBars" style="margin-top:16px"></div>
       </section>
 
+      <!-- Insights card (numbers calculated by NumPy in the backend) -->
+      <section class="card">
+        <h2>Insights</h2>
+        <button type="button" id="insightsButton">Show insights</button>
+        <div class="grid" id="insightsBox" style="margin-top:12px"></div>
+      </section>
+
+
       <!-- Add / edit expense card -->
       <section class="card">
         <h2 id="formTitle">Add expense</h2>
@@ -314,7 +322,7 @@
               <label class="label" for="amountInput">Amount</label>
               <input id="amountInput" type="number" step="0.01" placeholder="Max 10,00,000">
             </div>
-          
+
             <div>
               <label class="label" for="categoryInput">Category</label>
               <input id="categoryInput" placeholder="e.g. Food" maxlength="50">
@@ -345,7 +353,7 @@
               <th>Date</th>
               <th>Title</th>
               <th>Category</th>
-             
+
               <th>Note</th>
               <th>Amount</th>
               <th></th>
@@ -373,7 +381,7 @@
       ? "http://127.0.0.1:8000"
       : "https://expense-tracker-api-g65h.onrender.com";
 
-    
+
 
 
     /* ---------- 2. VARIABLES THE PAGE REMEMBERS ---------- */
@@ -597,6 +605,7 @@
       token = null;
       localStorage.removeItem("token");
       localStorage.removeItem("userLabel");
+      getEl("insightsBox").innerHTML = "";   // NEW: clear the old user's insights
       getEl("loginSection").classList.remove("hidden");
       getEl("appSection").classList.add("hidden");
       getEl("logoutButton").classList.add("hidden");
@@ -656,6 +665,11 @@
         allExpenses = (await callApi("GET", "/expenses")) || [];
         drawTable();
         drawSummary();
+
+        // NEW: if the insights are already on screen, refresh them too
+        if (getEl("insightsBox").children.length > 0) {
+          loadInsights();
+        }
       } catch (error) {
         showMessage(error.message, "error");
       }
@@ -754,7 +768,7 @@
       let boxes = "";
       boxes += '<div class="stat-box">Total spent<b>' + formatMoney(total) + "</b></div>";
       boxes += '<div class="stat-box">Expenses<b>' + expenses.length + "</b></div>";
-      
+
       getEl("statsBox").innerHTML = boxes;
 
       // The category bars. Category text comes from the user, so I use textContent here.
@@ -785,6 +799,56 @@
         barsBox.appendChild(wrapper);
       });
     }
+
+
+    /* ---------- 8B. INSIGHTS (numbers calculated by NumPy in the backend) ---------- */
+
+    // label on screen, key name in the backend's reply
+    const insightFields = [
+      { label: "Total spent", key: "total" },
+      { label: "Average", key: "average" },
+      { label: "Median", key: "median" },
+      { label: "Highest", key: "highest" },
+      { label: "Lowest", key: "lowest" },
+      { label: "90% of expenses are below", key: "p90" }
+    ];
+
+    async function loadInsights() {
+      const box = getEl("insightsBox");
+      const button = getEl("insightsButton");
+      clearMessage();
+
+      button.disabled = true;
+      button.textContent = "Loading…";
+
+      try {
+        const data = await callApi("GET", "/expenses/insights");
+        box.innerHTML = "";
+
+        insightFields.forEach(function (field) {
+          if (data[field.key] === undefined) {
+            return;   // the backend did not send this one, so skip it
+          }
+          const stat = document.createElement("div");
+          stat.className = "stat-box";
+          stat.textContent = field.label;
+
+          const value = document.createElement("b");
+          value.textContent = formatMoney(data[field.key]);
+
+          stat.appendChild(value);
+          box.appendChild(stat);
+        });
+      } catch (error) {
+        box.innerHTML = "";
+        showMessage(error.message, "error");   // e.g. "Add at least 3 expenses to see insights"
+      } finally {
+        button.disabled = false;
+        button.textContent = "Show insights";
+      }
+    }
+
+    getEl("insightsButton").addEventListener("click", loadInsights);
 
 
     /* ---------- 9. ADD, EDIT AND DELETE AN EXPENSE ---------- */

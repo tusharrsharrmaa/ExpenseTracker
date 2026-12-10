@@ -49,19 +49,26 @@ def create_expense(
     current_user=Depends(get_current_user)
 ):
     try:
-        values = data.model_dump(exclude_unset=True)
-        if values.get("expense_date") is None:
+        # 1. Get the data from the request
+        values = data.model_dump()
+        
+        # 2. Force the user_ID to come from the logged-in user, not the request body
+        values["user_ID"] = current_user.id 
+        
+        # 3. Clean up the date if it's empty
+        if values.get("expense_date") is None or values.get("expense_date") == "":
             values.pop("expense_date", None)
-        values.pop("user_ID", None)
 
-        expense = models.Expense(**values, user_ID=current_user.id)
+        # 4. Create and save to database
+        expense = models.Expense(**values)
         db.add(expense)
         db.commit()
         db.refresh(expense)
         return expense
-    except SQLAlchemyError:
+        
+    except Exception as e: # Changed from SQLAlchemyError to Exception to catch everything
         db.rollback()
-        logger.exception("Database error while creating expense")
+        print("🔥 THE REAL ERROR IS:", repr(e)) # THIS WILL PRINT TO YOUR TERMINAL
         raise HTTPException(status_code=500, detail="Database error while creating expense")
 
 # ==========================================
