@@ -6,11 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expense Tracker</title>
 
-  <!-- ============================================================
-       PART 1: CSS = how the page LOOKS (colors, spacing, layout)
-       HTML = what is ON the page (boxes, buttons, text)
-       JavaScript = what the page DOES (click, send data, show data)
-       ============================================================ -->
   <style>
     /* Colors saved as variables, so I change a color in ONE place */
     :root {
@@ -247,11 +242,6 @@
 
 <body>
 
-  <!-- ============================================================
-       PART 2: HTML = the structure of the page.
-       The "id" on each element is its name, so JavaScript can find it.
-       ============================================================ -->
-
   <header>
     <h1>💸 Expense Tracker</h1>
     <div class="header-right">
@@ -268,10 +258,8 @@
     <section id="loginSection" class="card">
       <h2 id="loginTitle">Login</h2>
 
-      <!-- novalidate = I check the data myself in JavaScript, so my own messages show -->
       <form id="loginForm" novalidate>
         <div class="grid">
-          <!-- Name box: only shown in Register mode (JavaScript shows/hides it) -->
           <input id="nameInput" type="text" placeholder="Full name" maxlength="100" class="hidden">
           <input id="emailInput" type="email" placeholder="Email">
           <div class="password-wrap">
@@ -301,6 +289,12 @@
         </div>
         <div class="grid" id="statsBox"></div>
         <div id="categoryBars" style="margin-top:16px"></div>
+        
+        <!-- NEW: Matplotlib Chart Image -->
+        <div style="margin-top: 20px; text-align: center;">
+          <img id="expenseChart" alt="Expense Chart" style="max-width: 100%; border-radius: 8px; display: none;">
+        </div>
+
       </section>
 
       <!-- Insights card (numbers calculated by NumPy in the backend) -->
@@ -349,7 +343,6 @@
       <!-- Expenses table card -->
       <section class="card">
         <h2>Expenses</h2>
-        <!-- Downloads all my expenses as a CSV file (made by pandas in the backend) -->
         <button type="button" id="exportButton" class="outline small" style="margin-bottom:12px">⬇ Export CSV</button>
         <table>
           <thead>
@@ -357,13 +350,11 @@
               <th>Date</th>
               <th>Title</th>
               <th>Category</th>
-
               <th>Note</th>
               <th>Amount</th>
               <th></th>
             </tr>
           </thead>
-          <!-- JavaScript fills the rows in here -->
           <tbody id="tableBody"></tbody>
         </table>
         <p id="emptyText" class="muted hidden">No expenses for this month.</p>
@@ -372,46 +363,26 @@
   </main>
 
   <script>
-    /* ============================================================
-       PART 3: JavaScript = what the page DOES
-       ============================================================ */
-
-
     /* ---------- 1. SETTINGS ---------- */
-
-    // If the page runs on my laptop, talk to my laptop's backend.
-    // Anywhere else (the real website), talk to the backend on Render.
     const API_BASE = ["localhost", "127.0.0.1"].includes(location.hostname)
       ? "http://127.0.0.1:8000"
       : "https://expense-tracker-api-g65h.onrender.com";
 
-
-
-
-    /* ---------- 2. VARIABLES THE PAGE REMEMBERS ---------- */
-
-    // The login token. localStorage keeps it even after the browser is closed.
+    /* ---------- 2. VARIABLES ---------- */
     let token = localStorage.getItem("token");
+    let isRegisterMode = false;
+    let editingId = null;
+    let allExpenses = [];
 
-    let isRegisterMode = false;  // false = Login form, true = Register form
-    let editingId = null;        // null = adding new, a number = editing that expense
-    let allExpenses = [];        // all expenses from the backend
-
-
-    /* ---------- 3. SMALL HELPER FUNCTIONS ---------- */
-
-    // Shortcut: find an element on the page by its id
+    /* ---------- 3. HELPERS ---------- */
     function getEl(id) {
       return document.getElementById(id);
     }
 
-    // Show a message at the top. type = "error" or "success"
     function showMessage(text, type) {
       const box = getEl("message");
-      box.textContent = text;   // textContent is safe: it shows text, never runs code
+      box.textContent = text;
       box.className = "message " + type;
-
-      // Success messages disappear by themselves after 2.5 seconds
       if (type === "success") {
         setTimeout(function () {
           box.className = "message";
@@ -423,7 +394,6 @@
       getEl("message").className = "message";
     }
 
-    // 1500 -> "₹1,500.00" (Indian number style)
     function formatMoney(number) {
       return "₹" + Number(number).toLocaleString("en-IN", {
         minimumFractionDigits: 2,
@@ -431,17 +401,12 @@
       });
     }
 
-    // Get "2026-12-08" from an expense (the backend may send extra time text)
     function getExpenseDate(expense) {
       return (expense.expense_date || "").slice(0, 10);
     }
 
-
-    /* ---------- 4. TALKING TO THE BACKEND ---------- */
-
-    // The backend sends errors in different shapes. This turns them into one friendly sentence.
+    /* ---------- 4. API CALLS ---------- */
     function makeErrorText(status, detail) {
-      // 422 = FastAPI sends a LIST of problems with my data
       if (Array.isArray(detail)) {
         return detail.map(function (problem) {
           const field = problem.loc[problem.loc.length - 1];
@@ -449,93 +414,61 @@
           return field + ": " + text;
         }).join(" • ");
       }
-      // Normal error with a text message (for example "Expense not found")
-      if (typeof detail === "string" && status < 500) {
-        return detail;
-      }
-      if (status === 429) {
-        return "Too many attempts. Please wait a moment and try again.";
-      }
-      if (status >= 500) {
-        return "Something went wrong on our side. Please try again.";
-      }
+      if (typeof detail === "string" && status < 500) return detail;
+      if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+      if (status >= 500) return "Something went wrong on our side. Please try again.";
       return "Something went wrong. Please try again.";
     }
 
-    // ONE function that every request goes through.
-    // method = "GET", "POST", "PUT" or "DELETE"
-    // path   = the backend address part, like "/expenses"
-    // body   = the data to send (optional)
     async function callApi(method, path, body) {
-
-      // Headers = extra information sent with the request
       const headers = {};
-      if (token) {
-        headers["Authorization"] = "Bearer " + token;   // proves who I am
-      }
-      if (body) {
-        headers["Content-Type"] = "application/json";   // "I am sending JSON"
-      }
+      if (token) headers["Authorization"] = "Bearer " + token;
+      if (body) headers["Content-Type"] = "application/json";
 
       let response;
       try {
-        // fetch = the browser's built-in way to call a backend
         response = await fetch(API_BASE + path, {
           method: method,
           headers: headers,
-          body: body ? JSON.stringify(body) : undefined   // object -> JSON text
+          body: body ? JSON.stringify(body) : undefined
         });
       } catch (error) {
-        // fetch only fails like this when the server cannot be reached at all
         throw new Error("Can't reach the server. If it was idle, wait a few seconds and try again.");
       }
 
-      // 401 = the token is old or fake, so log the user out
       if (response.status === 401 && token) {
         logoutOnThisDevice();
         throw new Error("Your session has expired. Please log in again.");
       }
 
-      // Any other bad status (400, 404, 422, 500...)
       if (!response.ok) {
         let detail = null;
         try {
           const errorData = await response.json();
           detail = errorData.detail;
-        } catch (e) {
-          // the error had no JSON, that is fine
-        }
+        } catch (e) {}
         throw new Error(makeErrorText(response.status, detail));
       }
 
-      // 204 = success with nothing to send back (used by delete)
-      if (response.status === 204) {
-        return null;
-      }
-      return response.json();   // JSON text -> JavaScript object
+      if (response.status === 204) return null;
+      return response.json();
     }
 
-
     /* ---------- 5. LOGIN AND REGISTER ---------- */
-
-    // Show the right words for Login mode or Register mode
     function updateLoginScreen() {
       getEl("loginTitle").textContent = isRegisterMode ? "Register" : "Login";
       getEl("loginButton").textContent = isRegisterMode ? "Create account" : "Login";
       getEl("switchText").textContent = isRegisterMode ? "Have an account?" : "No account?";
       getEl("switchLink").textContent = isRegisterMode ? "Login" : "Register";
-      // Show the Name box only when registering
       getEl("nameInput").classList.toggle("hidden", !isRegisterMode);
     }
 
-    // Clicking "Register" / "Login" link switches the mode
     getEl("switchLink").addEventListener("click", function () {
       isRegisterMode = !isRegisterMode;
       updateLoginScreen();
       clearMessage();
     });
 
-    // Eye button: show or hide the password
     getEl("eyeButton").addEventListener("click", function () {
       const box = getEl("passwordInput");
       if (box.type === "password") {
@@ -547,40 +480,26 @@
       }
     });
 
-    // Runs when the user presses the Login / Create account button
     getEl("loginForm").addEventListener("submit", async function (event) {
-      event.preventDefault();   // stop the browser from reloading the page
+      event.preventDefault();
       clearMessage();
 
       const name = getEl("nameInput").value.trim();
       const email = getEl("emailInput").value.trim();
       const password = getEl("passwordInput").value;
 
-      // Check the data BEFORE sending it (the backend checks again, for safety)
-      if (isRegisterMode && (name.length < 2 || name.length > 100)) {
-        return showMessage("Name must be 2 to 100 characters.", "error");
-      }
-      if (!email) {
-        return showMessage("Please enter your email address.", "error");
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-        return showMessage("That doesn't look like a valid email address.", "error");
-      }
-      if (!password) {
-        return showMessage("Please enter your password.", "error");
-      }
-      if (isRegisterMode && password.length < 8) {
-        return showMessage("Password must be at least 8 characters.", "error");
-      }
+      if (isRegisterMode && (name.length < 2 || name.length > 100)) return showMessage("Name must be 2 to 100 characters.", "error");
+      if (!email) return showMessage("Please enter your email address.", "error");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return showMessage("That doesn't look like a valid email address.", "error");
+      if (!password) return showMessage("Please enter your password.", "error");
+      if (isRegisterMode && password.length < 8) return showMessage("Password must be at least 8 characters.", "error");
 
-      // Disable the button so the user cannot click twice
       const button = getEl("loginButton");
       button.disabled = true;
       button.textContent = isRegisterMode ? "Creating account…" : "Logging in…";
 
       try {
         if (isRegisterMode) {
-          // REGISTER: send name, email and password
           await callApi("POST", "/users/", { name: name, email: email, password: password });
           showMessage("Account created. Please log in.", "success");
           getEl("nameInput").value = "";
@@ -588,52 +507,42 @@
           return;
         }
 
-        // LOGIN: send email and password, get a token back
-        token = null;   // forget any old token first
+        token = null;
         const data = await callApi("POST", "/auth/login", { email: email, password: password });
-
-        if (!data || !data.access_token) {
-          throw new Error("Login did not work. Please try again.");
-        }
+        if (!data || !data.access_token) throw new Error("Login did not work. Please try again.");
 
         token = data.access_token;
         localStorage.setItem("token", token);
-        localStorage.setItem("userLabel", email);   // shown in the header until the real email loads
+        localStorage.setItem("userLabel", email);
         getEl("passwordInput").value = "";
         showAppScreen();
-
       } catch (error) {
         showMessage(error.message, "error");
       } finally {
-        // finally = runs whether it worked or failed
         button.disabled = false;
         updateLoginScreen();
       }
     });
 
-    // Logout only on this device: forget the token and show the login card
     function logoutOnThisDevice() {
       token = null;
       localStorage.removeItem("token");
       localStorage.removeItem("userLabel");
-      getEl("insightsBox").innerHTML = "";   // NEW: clear the old user's insights
+      getEl("insightsBox").innerHTML = "";
       getEl("loginSection").classList.remove("hidden");
       getEl("appSection").classList.add("hidden");
       getEl("logoutButton").classList.add("hidden");
       getEl("userName").classList.add("hidden");
+      getEl("expenseChart").style.display = "none"; // Hide chart on logout
     }
 
-    // Logout button: tell the backend first (so it cancels the token), then forget it here
     getEl("logoutButton").addEventListener("click", async function () {
       try {
         await callApi("POST", "/auth/logout");
-      } catch (error) {
-        // even if this fails, still log out on this device
-      }
+      } catch (error) {}
       logoutOnThisDevice();
     });
 
-    // Ask the backend who I am, and show the email in the header
     async function loadUserName() {
       let label = localStorage.getItem("userLabel");
       try {
@@ -642,24 +551,19 @@
           label = me.email || label;
           localStorage.setItem("userLabel", label);
         }
-      } catch (error) {
-        // not important, keep the saved label
-      }
+      } catch (error) {}
       if (token && label) {
         getEl("userName").textContent = "👤 " + label;
         getEl("userName").classList.remove("hidden");
       }
     }
 
-
-    /* ---------- 6. THE LOGGED-IN SCREEN ---------- */
-
+    /* ---------- 6. APP SCREEN ---------- */
     function showAppScreen() {
       getEl("loginSection").classList.add("hidden");
       getEl("appSection").classList.remove("hidden");
       getEl("logoutButton").classList.remove("hidden");
 
-      // Set the month picker to the current month, like "2026-12"
       if (!getEl("monthInput").value) {
         const now = new Date();
         const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -670,14 +574,14 @@
       loadExpenses();
     }
 
-    // Get all my expenses from the backend, then draw the table and the summary
     async function loadExpenses() {
       try {
         allExpenses = (await callApi("GET", "/expenses")) || [];
         drawTable();
         drawSummary();
+        
+        loadChartImage(); // <--- Fetch the Matplotlib chart here
 
-        // NEW: if the insights are already on screen, refresh them too
         if (getEl("insightsBox").children.length > 0) {
           loadInsights();
         }
@@ -686,27 +590,21 @@
       }
     }
 
-    // Keep only the expenses of the month picked in the month box
     function getMonthExpenses() {
-      const month = getEl("monthInput").value;   // like "2026-12"
-      if (!month) {
-        return allExpenses;
-      }
+      const month = getEl("monthInput").value;
+      if (!month) return allExpenses;
       return allExpenses.filter(function (expense) {
         return getExpenseDate(expense).startsWith(month);
       });
     }
 
-    // When the month changes, draw everything again
     getEl("monthInput").addEventListener("change", function () {
       drawTable();
       drawSummary();
+      loadChartImage(); // Refresh the chart when the month changes!
     });
 
-
-    /* ---------- 7. DRAWING THE TABLE ---------- */
-
-    // Make one <td> cell with some text and add it to a row
+    /* ---------- 7. TABLE ---------- */
     function addCell(row, text) {
       const cell = document.createElement("td");
       cell.textContent = text;
@@ -717,11 +615,10 @@
     function drawTable() {
       const expenses = getMonthExpenses();
       const body = getEl("tableBody");
-      body.innerHTML = "";   // clear the old rows first
+      body.innerHTML = "";
 
       getEl("emptyText").classList.toggle("hidden", expenses.length > 0);
 
-      // Make one table row for each expense
       expenses.forEach(function (expense) {
         const row = document.createElement("tr");
 
@@ -731,7 +628,6 @@
         addCell(row, expense.note || "—");
         addCell(row, formatMoney(expense.amount)).className = "amount";
 
-        // Edit and Delete buttons for this row
         const buttonCell = document.createElement("td");
         buttonCell.className = "buttons";
 
@@ -757,13 +653,10 @@
       });
     }
 
-
-    /* ---------- 8. DRAWING THE SUMMARY ---------- */
-
+    /* ---------- 8. SUMMARY ---------- */
     function drawSummary() {
       const expenses = getMonthExpenses();
 
-      // Add up the total, and the total for each category
       let total = 0;
       const byCategory = {};
 
@@ -775,18 +668,15 @@
         byCategory[category] = (byCategory[category] || 0) + amount;
       });
 
-      // The boxes at the top: Total and Count.
       let boxes = "";
       boxes += '<div class="stat-box">Total spent<b>' + formatMoney(total) + "</b></div>";
       boxes += '<div class="stat-box">Expenses<b>' + expenses.length + "</b></div>";
 
       getEl("statsBox").innerHTML = boxes;
 
-      // The category bars. Category text comes from the user, so I use textContent here.
       const barsBox = getEl("categoryBars");
       barsBox.innerHTML = "";
 
-      // Sort categories from the biggest spending to the smallest
       const sorted = Object.entries(byCategory).sort(function (a, b) {
         return b[1] - a[1];
       });
@@ -801,7 +691,7 @@
 
         const bar = document.createElement("div");
         bar.className = "bar";
-        bar.style.width = (total ? (sum / total) * 100 : 0) + "%";   // bar width = share of total
+        bar.style.width = (total ? (sum / total) * 100 : 0) + "%";
 
         const wrapper = document.createElement("div");
         wrapper.style.marginBottom = "10px";
@@ -811,10 +701,7 @@
       });
     }
 
-
-    /* ---------- 8B. INSIGHTS (numbers calculated by NumPy in the backend) ---------- */
-
-    // label on screen, key name in the backend's reply
+    /* ---------- 8B. INSIGHTS ---------- */
     const insightFields = [
       { label: "Total spent", key: "total" },
       { label: "Average", key: "average" },
@@ -837,9 +724,7 @@
         box.innerHTML = "";
 
         insightFields.forEach(function (field) {
-          if (data[field.key] === undefined) {
-            return;   // the backend did not send this one, so skip it
-          }
+          if (data[field.key] === undefined) return;
           const stat = document.createElement("div");
           stat.className = "stat-box";
           stat.textContent = field.label;
@@ -852,7 +737,7 @@
         });
       } catch (error) {
         box.innerHTML = "";
-        showMessage(error.message, "error");   // e.g. "Add at least 3 expenses to see insights"
+        showMessage(error.message, "error");
       } finally {
         button.disabled = false;
         button.textContent = "Show insights";
@@ -861,10 +746,7 @@
 
     getEl("insightsButton").addEventListener("click", loadInsights);
 
-
-    /* ---------- 9. ADD, EDIT AND DELETE AN EXPENSE ---------- */
-
-    // Runs when the user presses Add (or Save, when editing)
+    /* ---------- 9. ADD, EDIT, DELETE ---------- */
     getEl("expenseForm").addEventListener("submit", async function (event) {
       event.preventDefault();
       clearMessage();
@@ -873,61 +755,36 @@
       const amountText = getEl("amountInput").value.trim();
       const amount = parseFloat(amountText);
       const category = getEl("categoryInput").value.trim();
-      const date = getEl("dateInput").value;   // "2026-12-08", or "" if empty
+      const date = getEl("dateInput").value;
       const note = getEl("noteInput").value.trim();
 
-      // Check the data BEFORE sending it
-      if (title.length < 2 || title.length > 100) {
-        return showMessage("Title must be 2 to 100 characters.", "error");
-      }
-      if (!Number.isFinite(amount) || amount <= 0) {
-        return showMessage("Amount must be greater than 0.", "error");
-      }
-      if (amount > 1000000) {
-        return showMessage("Amount cannot be more than ₹10,00,000.", "error");
-      }
-      if (!/^\d+(\.\d{1,2})?$/.test(amountText)) {
-        return showMessage("Amount can have at most 2 decimal places.", "error");
-      }
-      if (!category) {
-        return showMessage("Category is required.", "error");
-      }
-      if (!/^[A-Za-z ]{1,50}$/.test(category)) {
-        return showMessage("Category must be letters only (no numbers or symbols).", "error");
-      }
-      if (note.length > 200) {
-        return showMessage("Note can be at most 200 characters.", "error");
-      }
+      if (title.length < 2 || title.length > 100) return showMessage("Title must be 2 to 100 characters.", "error");
+      if (!Number.isFinite(amount) || amount <= 0) return showMessage("Amount must be greater than 0.", "error");
+      if (amount > 1000000) return showMessage("Amount cannot be more than ₹10,00,000.", "error");
+      if (!/^\d+(\.\d{1,2})?$/.test(amountText)) return showMessage("Amount can have at most 2 decimal places.", "error");
+      if (!category) return showMessage("Category is required.", "error");
+      if (!/^[A-Za-z ]{1,50}$/.test(category)) return showMessage("Category must be letters only (no numbers or symbols).", "error");
+      if (note.length > 200) return showMessage("Note can be at most 200 characters.", "error");
 
-      // The data to send. The names on the left must match the backend schema exactly.
-      const data = {
-        title: title,
-        amount: amount,
-        category: category
-      };
-      if (date) {
-        data.expense_date = date;   // only sent when the user picked a date
-      }
-      if (note) {
-        data.note = note;           // only sent when the user typed a note
-      }
+      const data = { title: title, amount: amount, category: category };
+      if (date) data.expense_date = date;
+      if (note) data.note = note;
 
       try {
         if (editingId !== null) {
-          await callApi("PUT", "/expenses/" + editingId, data);   // PUT = update
+          await callApi("PUT", "/expenses/" + editingId, data);
           showMessage("Expense updated.", "success");
         } else {
-          await callApi("POST", "/expenses", data);               // POST = create
+          await callApi("POST", "/expenses", data);
           showMessage("Expense added.", "success");
         }
         resetExpenseForm();
-        loadExpenses();   // get the fresh list from the backend
+        loadExpenses();
       } catch (error) {
         showMessage(error.message, "error");
       }
     });
 
-    // Edit button: copy the expense into the form and switch to "edit mode"
     function startEditing(expense) {
       editingId = expense.id;
       getEl("titleInput").value = expense.title;
@@ -940,11 +797,9 @@
       getEl("saveButton").textContent = "Save";
       getEl("cancelButton").classList.remove("hidden");
 
-      // Scroll up so the user sees the form
       window.scrollTo({ top: getEl("expenseForm").offsetTop - 80, behavior: "smooth" });
     }
 
-    // Go back to "add mode" with an empty form
     function resetExpenseForm() {
       editingId = null;
       getEl("expenseForm").reset();
@@ -955,11 +810,8 @@
 
     getEl("cancelButton").addEventListener("click", resetExpenseForm);
 
-    // Delete button: ask first, then tell the backend
     async function deleteExpense(id) {
-      if (!confirm("Delete this expense?")) {
-        return;
-      }
+      if (!confirm("Delete this expense?")) return;
       try {
         await callApi("DELETE", "/expenses/" + id);
         showMessage("Deleted.", "success");
@@ -969,24 +821,19 @@
       }
     }
 
-
-    /* ---------- 9B. EXPORT TO CSV (file made by pandas in the backend) ---------- */
-
-    // A normal link cannot send my login token, so I use fetch and build the download myself
+    /* ---------- 9B. EXPORT TO CSV ---------- */
     async function exportCsv() {
       try {
         const response = await fetch(API_BASE + "/expenses/export", {
           headers: { "Authorization": "Bearer " + token }
         });
-        if (!response.ok) {
-          throw new Error("Could not export. Please try again.");
-        }
-        const blob = await response.blob();            // the file's raw data
-        const url = URL.createObjectURL(blob);         // a temporary link to that data
+        if (!response.ok) throw new Error("Could not export. Please try again.");
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = "expenses.csv";                // the name of the saved file
-        link.click();                                  // start the download
+        link.download = "expenses.csv";
+        link.click();
         URL.revokeObjectURL(url);
       } catch (error) {
         showMessage(error.message, "error");
@@ -995,19 +842,35 @@
 
     getEl("exportButton").addEventListener("click", exportCsv);
 
-
-    /* ---------- 10. START THE PAGE ---------- */
-
-    // Render's free server sleeps when unused. This quick call wakes it up
-    // while the user is still typing, so the first real request is faster.
+    /* ---------- 10. START ---------- */
     fetch(API_BASE + "/").catch(function () { });
 
     updateLoginScreen();
 
-    // If a token was saved from last time, go straight to the app
     if (token) {
       showAppScreen();
     }
+
+    /* ---------- 11. NEW: MATPLOTLIB CHART ---------- */
+    async function loadChartImage() {
+      const imgElement = getEl("expenseChart");
+      if (!imgElement) return;
+
+      imgElement.style.display = "none"; // Hide while loading
+      
+      try {
+        // Calls the new endpoint in your FastAPI backend
+        const data = await callApi("GET", "/expenses/chart/image"); 
+        
+        if (data && data.image) {
+          imgElement.src = data.image;
+          imgElement.style.display = "block"; // Show the image
+        }
+      } catch (error) {
+        console.log("Chart not loaded:", error.message); 
+      }
+    }
+
   </script>
 </body>
 

@@ -332,3 +332,47 @@ def delete_expense(
         db.rollback()
         logger.exception("Database error while deleting expense")
         raise HTTPException(status_code=500, detail="Database error while deleting expense")
+    
+# ==========================================
+# 6. GENERATE MATPLOTLIB CHART
+# ==========================================
+import io
+import base64
+import matplotlib
+matplotlib.use('Agg') # MUST be before importing pyplot
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+@router.get("/chart/image")
+def get_chart_image(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    # 1. Get data using your existing helper
+    expenses = fetch_active_expenses(db, current_user.id)
+    df = analytics.expenses_to_df(expenses)
+    
+    if df.empty:
+        raise HTTPException(status_code=404, detail="No expenses to chart")
+
+    # 2. Group by category and sum
+    grouped = df.groupby('category')['amount'].sum().reset_index()
+
+    # 3. Create the plot
+    plt.figure(figsize=(8, 4))
+    sns.barplot(x='category', y='amount', data=grouped, palette="viridis")
+    plt.title("Expenses by Category")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+
+    # 4. Save to memory buffer (Not a file!)
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png')
+    plt.close() # Free up memory
+    buf.seek(0)
+    
+    # 5. Encode as base64
+    img_base64 = base64.b64encode(buf.read()).decode('utf-8')
+
+    # 6. Return as data URI
+    return {"image": f"data:image/png;base64,{img_base64}"}
