@@ -1,6 +1,5 @@
-from datetime import date , datetime
-from typing import Annotated, Literal , Optional
-from enum import Enum
+from datetime import date, datetime
+from typing import Annotated
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -54,11 +53,11 @@ Email = Annotated[
     AfterValidator(clean_email)
 ]
 
+# CHANGED: minimum 8 characters (was 4), same as the rule on the web page
 Password = Annotated[
     str,
-    Field(min_length=4, max_length=72)
+    Field(min_length=8, max_length=72)
 ]
-
 
 # ==========================================
 # EXPENSE SCHEMAS
@@ -70,8 +69,9 @@ class ExpenseCreate(BaseModel):
         str_strip_whitespace=True
     )
 
-    title: str | None = Field(
-        default=None,
+    # CHANGED: title is now required (the database column cannot be empty)
+    title: str = Field(
+        min_length=2,
         max_length=100
     )
 
@@ -80,11 +80,11 @@ class ExpenseCreate(BaseModel):
     category: Category
 
     expense_date: date | None = None
-   
-    
+
+
     note: str | None = Field(
-        default = None,
-        max_length = 255
+        default=None,
+        max_length=255
     )
 
 
@@ -96,6 +96,7 @@ class ExpenseUpdate(BaseModel):
 
     title: str | None = Field(
         default=None,
+        min_length=2,
         max_length=100
     )
 
@@ -104,7 +105,6 @@ class ExpenseUpdate(BaseModel):
     category: Category | None = None
 
     expense_date: date | None = None
-
 
     note: str | None = Field(
         default=None,
@@ -125,9 +125,11 @@ class ExpenseOut(BaseModel):
     user_ID: int
     expense_date: date
     note: str | None
-    is_deleted: bool  
+    is_deleted: bool
+    deleted_at: datetime | None = None   # NEW
     created_at: datetime
     updated_at: datetime
+
 
 # ==========================================
 # USER SCHEMAS
@@ -143,7 +145,6 @@ class UserCreate(BaseModel):
         min_length=1,
         max_length=100
     )
-
 
     email: Email
 

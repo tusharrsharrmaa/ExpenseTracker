@@ -1,6 +1,8 @@
 import logging
 from typing import List, Optional
 import numpy as np
+import analytics
+from fastapi.responses import StreamingResponse
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -159,6 +161,55 @@ def expense_insights(
         "highest": round(float(amounts.max()), 2),
         "unusual_expenses": amounts[amounts > avg + 2 * std].tolist(),
     }
+
+# ==========================================
+# 2B-2. PANDAS SUMMARIES AND EXPORT
+# ==========================================
+def fetch_active_expenses(db: Session, user_id: int):
+    try:
+        return (
+            db.query(models.Expense)
+            .filter(
+                models.Expense.user_ID == user_id,
+                models.Expense.is_deleted == False
+            )
+            .all()
+        )
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Database error while fetching expenses for analytics")
+        raise HTTPException(status_code=500, detail="Database error while fetching expenses")
+
+
+@router.get("/summary/category")
+def summary_by_category(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    df = analytics.expenses_to_df(fetch_active_expenses(db, current_user.id))
+    return analytics.category_summary(df)
+
+
+@router.get("/summary/monthly")
+def summary_monthly(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    df = analytics.expenses_to_df(fetch_active_expenses(db, current_user.id))
+    return analytics.monthly_summary(df)
+
+
+@router.get("/export")
+def export_csv(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    df = analytics.expenses_to_df(fetch_active_expenses(db, current_user.id))
+    return StreamingResponse(
+        analytics.to_csv_buffer(df),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=expenses.csv"},
+    )
 
 # ==========================================
 # 2C. VIEW TRASH

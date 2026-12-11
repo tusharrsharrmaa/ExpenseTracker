@@ -271,6 +271,8 @@
       <!-- novalidate = I check the data myself in JavaScript, so my own messages show -->
       <form id="loginForm" novalidate>
         <div class="grid">
+          <!-- Name box: only shown in Register mode (JavaScript shows/hides it) -->
+          <input id="nameInput" type="text" placeholder="Full name" maxlength="100" class="hidden">
           <input id="emailInput" type="email" placeholder="Email">
           <div class="password-wrap">
             <input id="passwordInput" type="password" placeholder="Password">
@@ -347,6 +349,8 @@
       <!-- Expenses table card -->
       <section class="card">
         <h2>Expenses</h2>
+        <!-- Downloads all my expenses as a CSV file (made by pandas in the backend) -->
+        <button type="button" id="exportButton" class="outline small" style="margin-bottom:12px">⬇ Export CSV</button>
         <table>
           <thead>
             <tr>
@@ -520,6 +524,8 @@
       getEl("loginButton").textContent = isRegisterMode ? "Create account" : "Login";
       getEl("switchText").textContent = isRegisterMode ? "Have an account?" : "No account?";
       getEl("switchLink").textContent = isRegisterMode ? "Login" : "Register";
+      // Show the Name box only when registering
+      getEl("nameInput").classList.toggle("hidden", !isRegisterMode);
     }
 
     // Clicking "Register" / "Login" link switches the mode
@@ -546,10 +552,14 @@
       event.preventDefault();   // stop the browser from reloading the page
       clearMessage();
 
+      const name = getEl("nameInput").value.trim();
       const email = getEl("emailInput").value.trim();
       const password = getEl("passwordInput").value;
 
       // Check the data BEFORE sending it (the backend checks again, for safety)
+      if (isRegisterMode && (name.length < 2 || name.length > 100)) {
+        return showMessage("Name must be 2 to 100 characters.", "error");
+      }
       if (!email) {
         return showMessage("Please enter your email address.", "error");
       }
@@ -570,9 +580,10 @@
 
       try {
         if (isRegisterMode) {
-          // REGISTER: send email and password
-          await callApi("POST", "/users/", { email: email, password: password });
+          // REGISTER: send name, email and password
+          await callApi("POST", "/users/", { name: name, email: email, password: password });
           showMessage("Account created. Please log in.", "success");
+          getEl("nameInput").value = "";
           isRegisterMode = false;
           return;
         }
@@ -957,6 +968,32 @@
         showMessage(error.message, "error");
       }
     }
+
+
+    /* ---------- 9B. EXPORT TO CSV (file made by pandas in the backend) ---------- */
+
+    // A normal link cannot send my login token, so I use fetch and build the download myself
+    async function exportCsv() {
+      try {
+        const response = await fetch(API_BASE + "/expenses/export", {
+          headers: { "Authorization": "Bearer " + token }
+        });
+        if (!response.ok) {
+          throw new Error("Could not export. Please try again.");
+        }
+        const blob = await response.blob();            // the file's raw data
+        const url = URL.createObjectURL(blob);         // a temporary link to that data
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "expenses.csv";                // the name of the saved file
+        link.click();                                  // start the download
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        showMessage(error.message, "error");
+      }
+    }
+
+    getEl("exportButton").addEventListener("click", exportCsv);
 
 
     /* ---------- 10. START THE PAGE ---------- */

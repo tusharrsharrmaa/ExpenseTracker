@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import date, datetime, timezone
 
@@ -44,7 +43,6 @@ class User(Base):
         index=True
     )
 
-   
     password_hash = Column(
         String(500),
         nullable=False
@@ -81,12 +79,12 @@ class Expense(Base):
 
     title = Column(
         String(100),
-        nullable= False
+        nullable=False
     )
 
     amount = Column(
-    Numeric(15, 2),
-    nullable=False
+        Numeric(15, 2),
+        nullable=False
     )
 
     category = Column(
@@ -112,7 +110,6 @@ class Expense(Base):
         String(255),
         nullable=True
     )
-
 
     is_deleted = Column(
         Boolean,
