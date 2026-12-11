@@ -85,11 +85,19 @@ def create_user(
 
         db.rollback()
 
-        print("🔥 REGISTER ERROR:", repr(e.orig))
+        # Print the REAL reason in the terminal, so it is never hidden again
+        print("REGISTER ERROR:", repr(e.orig))
+
+        # Only say "Email already exists" when the email is really the problem
+        if "email" in str(e.orig).lower():
+            raise HTTPException(
+                status_code=400,
+                detail="Email already exists"
+            )
 
         raise HTTPException(
             status_code=400,
-            detail="Email already exists"
+            detail="Could not create account. Please check your details."
         )
 
     except SQLAlchemyError:
@@ -215,13 +223,21 @@ def update_me(
     except HTTPException:
         raise
 
-    except IntegrityError:
+    except IntegrityError as e:
 
         db.rollback()
 
+        print("PROFILE UPDATE ERROR:", repr(e.orig))
+
+        if "email" in str(e.orig).lower():
+            raise HTTPException(
+                status_code=400,
+                detail="Email already in use"
+            )
+
         raise HTTPException(
             status_code=400,
-            detail="Email already in use"
+            detail="Could not update profile. Please check your details."
         )
 
     except SQLAlchemyError:
