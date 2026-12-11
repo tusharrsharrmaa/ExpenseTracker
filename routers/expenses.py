@@ -241,7 +241,7 @@ def get_chart_image(db: Session = Depends(get_db), current_user=Depends(get_curr
     grouped = df.groupby('category')['amount'].sum().reset_index()
 
     plt.figure(figsize=(8, 4))
-    sns.barplot(x='category', y='amount', data=grouped, palette="viridis")
+    sns.barplot(x='category', y='amount', data=grouped, palette="viridis" , legend = False)
     plt.title("Expenses by Category")
     plt.xticks(rotation=45)
     plt.tight_layout()
