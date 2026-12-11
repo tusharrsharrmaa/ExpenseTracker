@@ -15,6 +15,15 @@ from schemas import ExpenseCreate, ExpenseUpdate, ExpenseOut
 from exceptions import BusinessRuleError
 from routers.auth import get_current_user
 
+# --- MATPLOTLIB IMPORTS ---
+import io
+import base64
+import matplotlib
+matplotlib.use('Agg') # MUST be before pyplot
+import matplotlib.pyplot as plt
+import seaborn as sns
+# --------------------------
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(
@@ -41,6 +50,22 @@ def get_user_expense(db: Session, expense_id: int, user_id: int):
         )
     return expense
 
+def fetch_active_expenses(db: Session, user_id: int):
+    try:
+        return (
+            db.query(models.Expense)
+            .filter(
+                models.Expense.user_ID == user_id,
+                models.Expense.is_deleted == False
+            )
+            .all()
+        )
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Database error while fetching expenses for analytics")
+        raise HTTPException(status_code=500, detail="Database error while fetching expenses")
+
+
 # ==========================================
 # 1. CREATE EXPENSE
 # ==========================================
@@ -51,26 +76,21 @@ def create_expense(
     current_user=Depends(get_current_user)
 ):
     try:
-        # 1. Get the data from the request
         values = data.model_dump()
-        
-        # 2. Force the user_ID to come from the logged-in user, not the request body
         values["user_ID"] = current_user.id 
         
-        # 3. Clean up the date if it's empty
         if values.get("expense_date") is None or values.get("expense_date") == "":
             values.pop("expense_date", None)
 
-        # 4. Create and save to database
         expense = models.Expense(**values)
         db.add(expense)
         db.commit()
         db.refresh(expense)
         return expense
         
-    except Exception as e: # Changed from SQLAlchemyError to Exception to catch everything
+    except Exception as e:
         db.rollback()
-        print("🔥 THE REAL ERROR IS:", repr(e)) # THIS WILL PRINT TO YOUR TERMINAL
+        print("🔥 THE REAL ERROR IS:", repr(e))
         raise HTTPException(status_code=500, detail="Database error while creating expense")
 
 # ==========================================
@@ -85,7 +105,6 @@ def list_expenses(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user)
 ):
-    # (Your existing validation logic remains here...)
     if amount is not None and amount <= 0:
         raise HTTPException(status_code=400, detail="Amount must be greater than zero")
     if min_amount is not None and min_amount < 0:
@@ -96,7 +115,6 @@ def list_expenses(
         raise HTTPException(status_code=400, detail="min_amount cannot be greater than max_amount")
 
     try:
-        # 👇 FIX: Added is_deleted == False so trashed items don't show up
         query = db.query(models.Expense).filter(
             models.Expense.user_ID == current_user.id,
             models.Expense.is_deleted == False 
@@ -124,16 +142,15 @@ def list_expenses(
         logger.exception("Database error while fetching expenses")
         raise HTTPException(status_code=500, detail="Database error while fetching expenses")
 
+
 # ==========================================
-# 2B. EXPENSE INSIGHTS (NumPy)
+# 3. CUSTOM ROUTES (MUST BE BEFORE /{expense_id})
 # ==========================================
+
+# --- INSIGHTS ---
 @router.get("/insights")
-def expense_insights(
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def expense_insights(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     try:
-        # 👇 FIX: Added is_deleted == False
         rows = (
             db.query(models.Expense.amount)
             .filter(
@@ -162,48 +179,20 @@ def expense_insights(
         "unusual_expenses": amounts[amounts > avg + 2 * std].tolist(),
     }
 
-# ==========================================
-# 2B-2. PANDAS SUMMARIES AND EXPORT
-# ==========================================
-def fetch_active_expenses(db: Session, user_id: int):
-    try:
-        return (
-            db.query(models.Expense)
-            .filter(
-                models.Expense.user_ID == user_id,
-                models.Expense.is_deleted == False
-            )
-            .all()
-        )
-    except SQLAlchemyError:
-        db.rollback()
-        logger.exception("Database error while fetching expenses for analytics")
-        raise HTTPException(status_code=500, detail="Database error while fetching expenses")
-
-
+# --- PANDAS SUMMARIES ---
 @router.get("/summary/category")
-def summary_by_category(
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def summary_by_category(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     df = analytics.expenses_to_df(fetch_active_expenses(db, current_user.id))
     return analytics.category_summary(df)
 
-
 @router.get("/summary/monthly")
-def summary_monthly(
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def summary_monthly(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     df = analytics.expenses_to_df(fetch_active_expenses(db, current_user.id))
     return analytics.monthly_summary(df)
 
-
+# --- EXPORT CSV ---
 @router.get("/export")
-def export_csv(
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def export_csv(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     df = analytics.expenses_to_df(fetch_active_expenses(db, current_user.id))
     return StreamingResponse(
         analytics.to_csv_buffer(df),
@@ -211,28 +200,17 @@ def export_csv(
         headers={"Content-Disposition": "attachment; filename=expenses.csv"},
     )
 
-# ==========================================
-# 2C. VIEW TRASH
-# ==========================================
+# --- TRASH ---
 @router.get("/trash", response_model=List[ExpenseOut])
-def view_trash(
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def view_trash(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     return db.query(models.Expense).filter(
         models.Expense.user_ID == current_user.id,
         models.Expense.is_deleted == True
     ).all()
 
-# ==========================================
-# 2D. RESTORE FROM TRASH
-# ==========================================
+# --- RESTORE ---
 @router.post("/{expense_id}/restore", response_model=ExpenseOut)
-def restore_expense(
-    expense_id: int,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def restore_expense(expense_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     expense = db.query(models.Expense).filter(
         models.Expense.id == expense_id,
         models.Expense.user_ID == current_user.id,
@@ -247,15 +225,42 @@ def restore_expense(
     db.refresh(expense)
     return expense
 
+# --- MATPLOTLIB CHART ---
+@router.get("/chart/image")
+def get_chart_image(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    expenses = fetch_active_expenses(db, current_user.id)
+    
+    if not expenses:
+        raise HTTPException(status_code=404, detail="No expenses to chart")
+
+    df = analytics.expenses_to_df(expenses)
+    
+    # FIX: Convert Decimal to Float for Seaborn
+    df['amount'] = df['amount'].astype(float)
+
+    grouped = df.groupby('category')['amount'].sum().reset_index()
+
+    plt.figure(figsize=(8, 4))
+    sns.barplot(x='category', y='amount', data=grouped, palette="viridis")
+    plt.title("Expenses by Category")
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png')
+    plt.close() 
+    buf.seek(0)
+    
+    img_base64 = base64.b64encode(buf.read()).decode('utf-8')
+    return {"image": f"data:image/png;base64,{img_base64}"}
+
+
 # ==========================================
-# 3. GET SINGLE EXPENSE
+# 4. DYNAMIC ROUTES (MUST BE AT THE BOTTOM)
 # ==========================================
+
 @router.get("/{expense_id}", response_model=ExpenseOut)
-def get_expense(
-    expense_id: int,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def get_expense(expense_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     try:
         expense = get_user_expense(db, expense_id, current_user.id)
         return expense
@@ -265,16 +270,8 @@ def get_expense(
         db.rollback()
         raise HTTPException(status_code=500, detail="Database error while fetching expense")
 
-# ==========================================
-# 4. UPDATE EXPENSE
-# ==========================================
 @router.put("/{expense_id}", response_model=ExpenseOut)
-def update_expense(
-    expense_id: int,
-    data: ExpenseUpdate,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def update_expense(expense_id: int, data: ExpenseUpdate, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     try:
         expense = get_user_expense(db, expense_id, current_user.id)
         changes = data.model_dump(exclude_unset=True)
@@ -309,22 +306,12 @@ def update_expense(
         logger.exception("Database error while updating expense")
         raise HTTPException(status_code=500, detail="Database error while updating expense")
 
-# ==========================================
-# 5. DELETE EXPENSE (SOFT DELETE)
-# ==========================================
 @router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_expense(
-    expense_id: int,
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
+def delete_expense(expense_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     try:
         expense = get_user_expense(db, expense_id, current_user.id)
-        
-        # 👇 FIX: Soft delete instead of db.delete()
         expense.is_deleted = True
         db.commit()
-        
         return None
     except HTTPException:
         raise
@@ -332,47 +319,3 @@ def delete_expense(
         db.rollback()
         logger.exception("Database error while deleting expense")
         raise HTTPException(status_code=500, detail="Database error while deleting expense")
-    
-# ==========================================
-# 6. GENERATE MATPLOTLIB CHART
-# ==========================================
-import io
-import base64
-import matplotlib
-matplotlib.use('Agg') # MUST be before importing pyplot
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-@router.get("/chart/image")
-def get_chart_image(
-    db: Session = Depends(get_db),
-    current_user=Depends(get_current_user)
-):
-    # 1. Get data using your existing helper
-    expenses = fetch_active_expenses(db, current_user.id)
-    df = analytics.expenses_to_df(expenses)
-    
-    if df.empty:
-        raise HTTPException(status_code=404, detail="No expenses to chart")
-
-    # 2. Group by category and sum
-    grouped = df.groupby('category')['amount'].sum().reset_index()
-
-    # 3. Create the plot
-    plt.figure(figsize=(8, 4))
-    sns.barplot(x='category', y='amount', data=grouped, palette="viridis")
-    plt.title("Expenses by Category")
-    plt.xticks(rotation=45)
-    plt.tight_layout()
-
-    # 4. Save to memory buffer (Not a file!)
-    buf = io.BytesIO()
-    plt.savefig(buf, format='png')
-    plt.close() # Free up memory
-    buf.seek(0)
-    
-    # 5. Encode as base64
-    img_base64 = base64.b64encode(buf.read()).decode('utf-8')
-
-    # 6. Return as data URI
-    return {"image": f"data:image/png;base64,{img_base64}"}
