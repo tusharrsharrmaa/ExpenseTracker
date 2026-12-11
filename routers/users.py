@@ -81,9 +81,11 @@ def create_user(
     except HTTPException:
         raise
 
-    except IntegrityError:
+    except IntegrityError as e:
 
         db.rollback()
+
+        print("🔥 REGISTER ERROR:", repr(e.orig))
 
         raise HTTPException(
             status_code=400,
