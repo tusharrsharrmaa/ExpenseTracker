@@ -852,22 +852,28 @@
     }
 
     /* ---------- 11. NEW: MATPLOTLIB CHART ---------- */
-    async function loadChartImage() {
+       async function loadChartImage() {
       const imgElement = getEl("expenseChart");
       if (!imgElement) return;
 
-      imgElement.style.display = "none"; // Hide while loading
+      imgElement.style.display = "none"; 
       
       try {
-        // Calls the new endpoint in your FastAPI backend
         const data = await callApi("GET", "/expenses/chart/image"); 
+        
+        // ADD THESE CONSOLE.LOGS TO DEBUG
+        console.log("Backend response for chart:", data);
         
         if (data && data.image) {
           imgElement.src = data.image;
-          imgElement.style.display = "block"; // Show the image
+          imgElement.style.display = "block"; 
+        } else {
+          console.warn("Backend did not return an image property!");
         }
       } catch (error) {
-        console.log("Chart not loaded:", error.message); 
+        // CHANGE THIS to show the error in the UI
+        console.error("Chart not loaded:", error);
+        showMessage("Could not load chart: " + error.message, "error");
       }
     }
 
